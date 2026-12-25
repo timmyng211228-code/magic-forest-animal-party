@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#5C8E60" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Magic Forest" />
+  <title>Magic Forest Animal Party — 魔法森林動物派對</title>
+  <meta name="description" content="Interactive English & Early Math-Logic game for ages 3–5 with British English speech, Montessori Phonics, sticker book, parent dashboard, and A4 printable worksheets." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%235C8E60'/%3E%3Ccircle cx='20' cy='21' r='8' fill='%23C68B59'/%3E%3Ccircle cx='44' cy='21' r='8' fill='%23C68B59'/%3E%3Ccircle cx='32' cy='36' r='18' fill='%23C68B59'/%3E%3Cellipse cx='32' cy='41' rx='9' ry='7' fill='%23F6DFC2'/%3E%3Ccircle cx='26' cy='33' r='2.5' fill='%23423125'/%3E%3Ccircle cx='38' cy='33' r='2.5' fill='%23423125'/%3E%3Ccircle cx='32' cy='39' r='3' fill='%23423125'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="print.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Persistent Top Bar (hidden on splash home) -->
+    <header id="top-bar" class="top-bar hidden" aria-label="Navigation bar">
+      <div class="top-bar-left">
+        <button id="btn-nav-back" class="icon-btn wood-btn" type="button" aria-label="Back">
+          <span class="btn-icon" aria-hidden="true">←</span>
+          <span class="btn-label-sm">Back</span>
+        </button>
+        <div id="top-age-pills" class="age-pill-group" role="group" aria-label="Age level">
+          <button class="age-pill" data-age="3" type="button">🌱 3</button>
+          <button class="age-pill" data-age="4" type="button">🌸 4</button>
+          <button class="age-pill" data-age="5" type="button">🌳 5</button>
+        </div>
+      </div>
+
+      <div class="top-bar-center">
+        <span id="top-title" class="top-title">Magic Forest</span>
+      </div>
+
+      <div class="top-bar-right">
+        <button id="btn-open-stickers" class="icon-btn sticker-pill-btn" type="button" aria-label="Sticker Book">
+          <span aria-hidden="true">⭐</span>
+          <span id="top-sticker-count" class="badge-num">0</span>
+        </button>
+        <button id="btn-parent-lock" class="icon-btn owl-lock-btn" type="button" aria-label="Parent Area (Locked)" title="家長模式 (需解鎖)">
+          <span aria-hidden="true">🦉</span>
+          <span class="lock-tiny" aria-hidden="true">🔒</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: HOME SPLASH -->
+    <main id="screen-home" class="screen screen-home active" aria-label="Welcome to Magic Forest Animal Party">
+      <div class="forest-bg-decor" aria-hidden="true">
+        <div class="sun-orb"></div>
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+        <div class="hill hill-back"></div>
+        <div class="hill hill-front"></div>
+      </div>
+
+      <button id="btn-home-parent-lock" class="icon-btn owl-lock-btn home-parent-btn" type="button" aria-label="Parent Area (Locked)" title="家長模式 (需解鎖)">
+        <span aria-hidden="true">🦉</span>
+        <span class="lock-tiny" aria-hidden="true">🔒</span>
+      </button>
+
+      <div class="home-card">
+        <div class="home-hero-animals" id="home-hero-animals" aria-hidden="true"></div>
+        <h1 class="home-title">
+          <span class="title-line-1">Magic Forest</span>
+          <span class="title-line-2">Animal Party</span>
+        </h1>
+        <p class="home-subtitle">English &amp; Logic Adventures for Ages 3–5</p>
+
+        <div class="home-age-selector" role="radiogroup" aria-label="Choose age level">
+          <button class="home-age-card" data-age="3" type="button" role="radio" aria-checked="true">
+            <span class="age-emoji" aria-hidden="true">🌱</span>
+            <span class="age-name">Age 3</span>
+            <span class="age-tag">Sprout · 1–5</span>
+          </button>
+          <button class="home-age-card" data-age="4" type="button" role="radio" aria-checked="false">
+            <span class="age-emoji" aria-hidden="true">🌸</span>
+            <span class="age-name">Age 4</span>
+            <span class="age-tag">Bloom · 1–10</span>
+          </button>
+          <button class="home-age-card" data-age="5" type="button" role="radio" aria-checked="false">
+            <span class="age-emoji" aria-hidden="true">🌳</span>
+            <span class="age-name">Age 5</span>
+            <span class="age-tag">Oak · Logic+</span>
+          </button>
+        </div>
+
+        <div class="home-actions">
+          <button id="btn-play-start" class="play-cta-btn" type="button">
+            <span class="play-triangle" aria-hidden="true">▶</span>
+            <span>Let's Play!</span>
+          </button>
+          <button id="btn-home-stickers" class="secondary-pill-btn" type="button">
+            <span aria-hidden="true">📖</span>
+            <span>Sticker Book</span>
+            <span id="home-sticker-badge" class="badge-num">0</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- SCREEN 2: FOREST PARTY MAP (HUB) -->
+    <section id="screen-hub" class="screen screen-hub" aria-label="Forest Party Map">
+      <div class="hub-header">
+        <div class="hub-mascot" id="hub-mascot"></div>
+        <div class="hub-banner">
+          <h2 id="hub-greeting" class="hub-title">Choose a Forest Friend!</h2>
+          <div class="hub-meta-row">
+            <span id="hub-tier-pill" class="tier-info-pill">🌱 Sprout · Age 3 · Tap Mode</span>
+            <button id="btn-hub-speak" class="speak-mini-btn" type="button" aria-label="Hear welcome">🔊</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="hub-grid" class="hub-grid" role="list">
+        <!-- 6 game station cards injected dynamically -->
+      </div>
+    </section>
+
+    <!-- SCREEN 3: GAME STAGE -->
+    <section id="screen-game" class="screen screen-game" aria-label="Game Stage">
+      <div class="game-progress-bar">
+        <div id="game-flowers" class="flower-dots" aria-label="Progress"></div>
+        <div class="game-top-controls">
+          <button id="btn-game-replay-voice" class="speak-big-btn" type="button" aria-label="Listen again">
+            <span aria-hidden="true">🔊</span>
+            <span class="speak-label">Listen</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="game-prompt-row">
+        <div id="game-mascot" class="game-mascot-wrap" aria-hidden="true"></div>
+        <div class="speech-bubble" id="game-speech-bubble">
+          <p id="game-prompt-text" class="prompt-text"></p>
+          <div id="game-phonics-bar" class="phonics-bar"></div>
+        </div>
+      </div>
+
+      <div id="game-stage" class="game-stage" role="region" aria-live="polite">
+        <!-- Active game mounts here -->
+      </div>
+
+      <div id="parent-hint-bar" class="parent-hint-bar hidden" aria-label="Parent co-play hint">
+        <span class="hint-tag">家長共玩提示</span>
+        <span id="parent-hint-text"></span>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: INTERACTIVE STICKER BOOK -->
+    <section id="screen-stickers" class="screen screen-stickers" aria-label="Forest Sticker Book">
+      <div class="sticker-book-header">
+        <div>
+          <h2 class="sticker-book-title">My Forest Sticker Meadow</h2>
+          <p class="sticker-book-sub">
+            <span id="sticker-collected-summary">0 / 21 Main Stickers</span>
+            ·
+            <span id="shiny-stars-summary">⭐ 0 Shiny Stars</span>
+          </p>
+        </div>
+        <div class="sticker-header-actions">
+          <button id="btn-sticker-clear" class="secondary-pill-btn small-pill" type="button">Clear Meadow</button>
+        </div>
+      </div>
+
+      <div class="sticker-stage-wrap">
+        <div id="sticker-meadow" class="sticker-meadow" aria-label="Sticker Meadow Canvas">
+          <!-- Scenic SVG backdrop + placed stickers -->
+        </div>
+        <div id="sticker-controls" class="sticker-controls hidden" aria-label="Selected sticker tools">
+          <button id="btn-stk-smaller" class="stk-ctrl-btn" type="button" aria-label="Smaller">−</button>
+          <button id="btn-stk-bigger" class="stk-ctrl-btn" type="button" aria-label="Bigger">+</button>
+          <button id="btn-stk-rotate" class="stk-ctrl-btn" type="button" aria-label="Rotate">↻</button>
+          <button id="btn-stk-remove" class="stk-ctrl-btn danger" type="button" aria-label="Remove">✕</button>
+        </div>
+      </div>
+
+      <div class="sticker-tray-panel">
+        <div class="sticker-tray-tabs" role="tablist">
+          <button class="tray-tab active" data-tray="main" type="button" role="tab">🏆 Party Badges</button>
+          <button class="tray-tab" data-tray="milestone" type="button" role="tab">🌟 Milestones</button>
+          <button class="tray-tab" data-tray="decor" type="button" role="tab">🌼 Forest Decor</button>
+        </div>
+        <div id="sticker-tray-grid" class="sticker-tray-grid"></div>
+      </div>
+    </section>
+
+    <!-- OVERLAY: CELEBRATION MODAL -->
+    <div id="modal-celebrate" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="celeb-title">
+      <div class="modal-card celebrate-card">
+        <div id="celeb-confetti" class="celeb-confetti" aria-hidden="true"></div>
+        <div id="celeb-reward-visual" class="celeb-reward-visual"></div>
+        <h2 id="celeb-title" class="celeb-title">Hooray! You Did It!</h2>
+        <p id="celeb-subtitle" class="celeb-subtitle"></p>
+        <div class="celeb-actions">
+          <button id="btn-celeb-again" class="play-cta-btn compact-cta" type="button">🔄 Play Again</button>
+          <button id="btn-celeb-stickers" class="secondary-pill-btn" type="button">⭐ Sticker Book</button>
+          <button id="btn-celeb-map" class="secondary-pill-btn" type="button">🗺️ Forest Map</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- OVERLAY: SLEEPY OWL EYE-CARE REST SCREEN -->
+    <div id="modal-eyecare" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="eyecare-title">
+      <div class="modal-card eyecare-card">
+        <div id="eyecare-owl-svg" class="eyecare-owl-svg" aria-hidden="true"></div>
+        <h2 id="eyecare-title" class="eyecare-title">Time to Rest Your Eyes!</h2>
+        <p class="eyecare-desc-en">Drink some water and look out the window at the trees!</p>
+        <p class="eyecare-desc-zh">護眼時間到啦！休息一下、飲杯水、望向遠處放鬆眼睛吧 🌿</p>
+        <div class="eyecare-actions">
+          <button id="btn-eyecare-extend" class="secondary-pill-btn" type="button">🔒 家長解鎖延長 5 分鐘</button>
+          <button id="btn-eyecare-dismiss" class="secondary-pill-btn" type="button">🔒 關閉今日提醒</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- OVERLAY: PARENT GATE (2-digit addition + 2-sec hold fallback) -->
+    <div id="modal-parent-gate" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+      <div class="modal-card gate-card">
+        <button id="btn-gate-close" class="modal-close-x" type="button" aria-label="Close">✕</button>
+        <div class="gate-header">
+          <span class="gate-owl" aria-hidden="true">🦉</span>
+          <h2 id="gate-title">家長專區驗證</h2>
+          <p class="gate-hint">為防止幼童誤觸，請回答以下兩位數加法，或長按下方按鈕 2 秒。</p>
+        </div>
+
+        <div class="gate-math-box">
+          <div id="gate-question" class="gate-question">14 + 9 = ?</div>
+          <div class="gate-input-row">
+            <input id="gate-answer" class="gate-input" type="number" inputmode="numeric" placeholder="輸入答案" autocomplete="off" />
+            <button id="btn-gate-submit" class="primary-btn" type="button">解鎖</button>
+          </div>
+          <p id="gate-error" class="gate-error hidden">答案未正確，請再試一次。</p>
+        </div>
+
+        <div class="gate-divider"><span>或使用備用方式</span></div>
+
+        <button id="btn-gate-hold" class="hold-unlock-btn" type="button">
+          <svg class="hold-ring" viewBox="0 0 44 44" aria-hidden="true">
+            <circle class="hold-ring-bg" cx="22" cy="22" r="18"></circle>
+            <circle id="hold-ring-fg" class="hold-ring-fg" cx="22" cy="22" r="18"></circle>
+          </svg>
+          <span>按住 2 秒解鎖家長模式</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- OVERLAY: PARENT DASHBOARD (4 TABS) -->
+    <div id="modal-parent" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="parent-dash-title">
+      <div class="modal-card parent-dashboard-card">
+        <div class="parent-dash-header">
+          <div>
+            <h2 id="parent-dash-title">🦉 家長儀表板與列印中心</h2>
+            <p class="parent-dash-sub">Magic Forest Animal Party · 繁體中文家長專區</p>
+          </div>
+          <button id="btn-parent-close" class="modal-close-x" type="button" aria-label="關閉家長專區">✕</button>
+        </div>
+
+        <nav class="parent-tabs" role="tablist" aria-label="家長儀表板分頁">
+          <button class="parent-tab active" data-ptab="overview" type="button" role="tab">📊 學習總覽</button>
+          <button class="parent-tab" data-ptab="coplay" type="button" role="tab">🏡 親子延伸</button>
+          <button class="parent-tab" data-ptab="settings" type="button" role="tab">⚙️ 設定與護眼</button>
+          <button class="parent-tab" data-ptab="print" type="button" role="tab">🖨️ A4 列印套件</button>
+        </nav>
+
+        <div id="parent-tab-body" class="parent-tab-body">
+          <!-- Populated dynamically by parent-ui.js & print-kit.js -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- A4 PRINT ROOT (hidden on screen, full page on @media print) -->
+  <div id="print-root" class="print-root" aria-hidden="true"></div>
+
+  <!-- Scripts (ordered by dependency, zero external CDNs) -->
+  <script src="js/i18n-data.js"></script>
+  <script src="js/svgs.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/games.js"></script>
+  <script src="js/stickers.js"></script>
+  <script src="js/print-kit.js"></script>
+  <script src="js/parent-ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

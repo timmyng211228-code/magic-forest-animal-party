@@ -1,0 +1,342 @@
+/* ==========================================================================
+   A4 Printable Learning Kit Styles (Color & Ink-Saver B&W Modes)
+   ========================================================================== */
+
+.print-root {
+  display: none;
+}
+
+/* Shared A4 Page Layout (used both in on-screen preview & @media print) */
+.a4-sheet {
+  width: 210mm;
+  min-height: 285mm;
+  max-width: 100%;
+  margin: 0 auto 16px;
+  padding: 12mm 13mm;
+  background: #FFFFFF;
+  color: #2B211A;
+  border: 1px solid #D9CEBC;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  font-family: "SF Pro Rounded", "Arial Rounded MT Bold", "PingFang HK", "Microsoft JhengHei", system-ui, sans-serif;
+  page-break-after: always;
+  break-after: page;
+}
+
+.a4-sheet:last-child {
+  page-break-after: auto;
+  break-after: auto;
+}
+
+.a4-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 2px solid #5C8E60;
+  padding-bottom: 6px;
+  margin-bottom: 12px;
+}
+
+.a4-header h1 {
+  margin: 0;
+  font-size: 16pt;
+  color: #365A3A;
+}
+
+.a4-header .a4-sub {
+  font-size: 9.5pt;
+  color: #6B5A4D;
+  font-weight: 700;
+}
+
+/* Flashcards Grid */
+.print-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8mm;
+}
+
+.print-flashcard {
+  border: 1.5px dashed #9E8C76;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46mm;
+  background: #FFFDF8;
+}
+
+.print-fc-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.print-fc-num {
+  font-size: 26pt;
+  font-weight: 900;
+  color: #423125;
+  line-height: 1;
+}
+
+.print-fc-word {
+  font-size: 20pt;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+.print-fc-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.print-tenframe {
+  display: grid;
+  grid-template-columns: repeat(5, 7mm);
+  grid-template-rows: repeat(2, 7mm);
+  gap: 1.2mm;
+}
+
+.print-tf-cell {
+  border: 1px solid #8A7A68;
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.print-tf-dot {
+  width: 4.5mm;
+  height: 4.5mm;
+  border-radius: 50%;
+  background: #E06D5E;
+}
+
+/* Four-Line Handwriting Tracing Sheet (one–ten) */
+.tracing-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8mm;
+  margin-top: 6mm;
+}
+
+.tracing-row {
+  display: grid;
+  grid-template-columns: 32mm 1fr;
+  align-items: center;
+  gap: 5mm;
+  padding: 3mm 2mm;
+  border-bottom: 1px dotted #D5C8B5;
+}
+
+.tracing-row:last-child {
+  border-bottom: none;
+}
+
+.tracing-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.tracing-num-big {
+  font-size: 22pt;
+  font-weight: 900;
+  color: #423125;
+  line-height: 1;
+}
+
+.tracing-fruits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  max-width: 30mm;
+}
+
+.tracing-fruits svg {
+  width: 15px;
+  height: 15px;
+}
+
+.tracing-svg-strip {
+  width: 100%;
+  height: 36mm;
+  display: block;
+}
+
+/* Worksheet Sections */
+.ws-section {
+  margin-bottom: 10mm;
+  padding: 4mm;
+  border: 1.5px solid #D9CBB5;
+  border-radius: 10px;
+}
+
+.ws-section h2 {
+  margin: 0 0 6px;
+  font-size: 12pt;
+  color: #3D5F40;
+}
+
+.ws-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed #E2D8C8;
+}
+
+.ws-row:last-child {
+  border-bottom: none;
+}
+
+.ws-circle-choices {
+  display: flex;
+  gap: 10px;
+  font-size: 15pt;
+  font-weight: 900;
+}
+
+.ws-circle-choices span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 9mm;
+  height: 9mm;
+  border-radius: 50%;
+  border: 1.5px solid #B5A794;
+}
+
+.ws-matrix {
+  display: grid;
+  grid-template-columns: 28mm 1fr 1fr;
+  border: 1.5px solid #6E5D4F;
+}
+
+.ws-matrix > div {
+  border: 1px solid #9B8B7B;
+  padding: 6px;
+  min-height: 28mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 10pt;
+}
+
+/* Cut-Out Sorting Tokens */
+.tokens-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4mm;
+}
+
+.token-tile {
+  border: 1.5px dashed #8B7D6B;
+  border-radius: 10px;
+  padding: 6px;
+  height: 35mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 9pt;
+  font-weight: 800;
+}
+
+/* Co-Play Phrase Sheet */
+.phrase-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10pt;
+}
+
+.phrase-table th, .phrase-table td {
+  border: 1px solid #C9BBA5;
+  padding: 7px 9px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.phrase-table th {
+  background: #EFF5EC;
+  color: #365A3A;
+}
+
+/* ---------- Ink-Saver B&W Mode Overrides ---------- */
+.ink-saver .a4-header {
+  border-bottom-color: #333333;
+}
+
+.ink-saver .a4-header h1,
+.ink-saver .ws-section h2,
+.ink-saver .phrase-table th {
+  color: #111111;
+  background: #F3F3F3;
+}
+
+.ink-saver .print-flashcard {
+  background: #FFFFFF;
+}
+
+.ink-saver .print-tf-dot {
+  background: #222222;
+}
+
+.ink-saver .ph-v {
+  color: #000000 !important;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+
+.ink-saver .ph-c {
+  color: #555555 !important;
+  font-weight: 700;
+}
+
+.ink-saver svg.print-icon-svg {
+  filter: grayscale(100%) contrast(1.2);
+}
+
+/* ---------- Actual @media print Rules ---------- */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+
+  html, body {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #app {
+    display: none !important;
+  }
+
+  #print-root {
+    display: block !important;
+  }
+
+  .a4-sheet {
+    width: 100%;
+    min-height: 277mm;
+    margin: 0;
+    padding: 4mm 5mm;
+    border: none;
+    box-shadow: none;
+  }
+}
