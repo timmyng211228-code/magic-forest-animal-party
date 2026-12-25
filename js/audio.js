@@ -1,7 +1,11 @@
 /* ==========================================================================
-   Audio & Speech Engine
+   Audio & Speech Engine (iOS Safari Hardened)
+   - Sets navigator.audioSession.type = 'playback' (iOS 17+ silent-switch safe)
+   - Dual SFX output: Web Audio API soft marimba/pentatonic chimes +
+     in-memory PCM WAV <audio> fallback for iOS WebKit reliability
    - Web Speech API (default en-GB British, switchable to en-US American)
-   - Web Audio API soft marimba / pentatonic chimes (NO looping background music)
+     with synchronous gesture unlock & no-voice retry fallback
+   - NO looping background music
    ========================================================================== */
 (function (root) {
   const MF = (root.MF = root.MF || {});
@@ -9,6 +13,12 @@
   let audioCtx = null;
   let cachedVoices = [];
   let unlocked = false;
+  let speechPrimed = false;
+  let activeUtterance = null;
+  let speakRetryTimer = null;
+  let lastSpeakError = '';
+  let wavCache = {};
+  let fallbackAudioEl = null;
 
   const PENTATONIC_HZ = [
     523.25, // C5 (1)
@@ -23,6 +33,94 @@
     1760.00  // A6 (10)
   ];
 
+  function forcePlaybackAudioSession() {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.audioSession) {
+        if (navigator.audioSession.type !== 'playback') {
+          navigator.audioSession.type = 'playback';
+        }
+      }
+    } catch (_) {}
+  }
+
+  // Synthesize a tiny mono 16-bit PCM WAV data URI in memory (zero external files)
+  function buildWavDataUri(notes) {
+    const sampleRate = 22050;
+    let totalDur = 0;
+    notes.forEach((n) => {
+      totalDur = Math.max(totalDur, (n.offset || 0) + (n.duration || 0.18));
+    });
+    const numSamples = Math.max(1, Math.ceil((totalDur + 0.02) * sampleRate));
+    const samples = new Float32Array(numSamples);
+
+    notes.forEach((n) => {
+      const start = Math.floor((n.offset || 0) * sampleRate);
+      const len = Math.max(1, Math.floor((n.duration || 0.18) * sampleRate));
+      const freq = n.freq || 523.25;
+      const amp = n.gain || 0.35;
+      const isTri = n.type === 'triangle';
+      for (let i = 0; i < len && start + i < numSamples; i++) {
+        const t = i / sampleRate;
+        const attack = Math.min(1, i / (sampleRate * 0.012));
+        const release = Math.exp(-t * (6.5 / Math.max(0.08, n.duration || 0.18)));
+        const phase = 2 * Math.PI * freq * t;
+        const wave = isTri ? (2 / Math.PI) * Math.asin(Math.sin(phase)) : Math.sin(phase);
+        samples[start + i] += wave * amp * attack * release;
+      }
+    });
+
+    const buf = new ArrayBuffer(44 + numSamples * 2);
+    const view = new DataView(buf);
+    function writeStr(off, s) {
+      for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+    }
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + numSamples * 2, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, numSamples * 2, true);
+
+    for (let i = 0; i < numSamples; i++) {
+      const clamped = Math.max(-0.98, Math.min(0.98, samples[i]));
+      view.setInt16(44 + i * 2, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+    }
+
+    const bytes = new Uint8Array(buf);
+    let binary = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return 'data:audio/wav;base64,' + btoa(binary);
+  }
+
+  function playWavFallback(key, notes) {
+    if (typeof Audio === 'undefined' || typeof btoa === 'undefined') return;
+    try {
+      if (!wavCache[key]) wavCache[key] = buildWavDataUri(notes);
+      if (!fallbackAudioEl) {
+        fallbackAudioEl = new Audio();
+        fallbackAudioEl.playsInline = true;
+        fallbackAudioEl.setAttribute('playsinline', '');
+        fallbackAudioEl.setAttribute('webkit-playsinline', '');
+      }
+      fallbackAudioEl.pause();
+      fallbackAudioEl.currentTime = 0;
+      fallbackAudioEl.volume = 0.85;
+      fallbackAudioEl.src = wavCache[key];
+      const p = fallbackAudioEl.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (_) {}
+  }
+
   function refreshVoices() {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
     try {
@@ -35,13 +133,18 @@
 
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     refreshVoices();
-    if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
-      window.speechSynthesis.onvoiceschanged = refreshVoices;
-    }
+    try {
+      if (typeof window.speechSynthesis.addEventListener === 'function') {
+        window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+      } else if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+        window.speechSynthesis.onvoiceschanged = refreshVoices;
+      }
+    } catch (_) {}
   }
 
   function ensureAudioContext() {
     if (typeof window === 'undefined') return null;
+    forcePlaybackAudioSession();
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return null;
     if (!audioCtx) {
@@ -51,82 +154,170 @@
         return null;
       }
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
+    if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
+      try {
+        const res = audioCtx.resume();
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      } catch (_) {}
     }
     return audioCtx;
   }
 
-  function unlock() {
-    unlocked = true;
-    ensureAudioContext();
+  function primeWebAudioSilentBuffer(ctx) {
+    if (!ctx) return;
+    try {
+      const buf = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch (_) {}
+  }
+
+  function primeSpeechEngine() {
+    if (speechPrimed) return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      const synth = window.speechSynthesis;
+      if (typeof synth.resume === 'function') synth.resume();
+      const primer = new SpeechSynthesisUtterance(' ');
+      primer.volume = 0;
+      primer.rate = 2;
+      primer.lang = MF.State ? MF.State.get().settings.accent : 'en-GB';
+      synth.speak(primer);
+      speechPrimed = true;
+    } catch (_) {}
+  }
+
+  function unlock(opts) {
+    forcePlaybackAudioSession();
+    const ctx = ensureAudioContext();
+    if (ctx) primeWebAudioSilentBuffer(ctx);
     refreshVoices();
+    if (!unlocked) {
+      unlocked = true;
+      // Prime HTML5 <audio> element inside gesture so fallback chimes are also unlocked on iOS
+      playWavFallback('__silent__', [{ freq: 440, offset: 0, duration: 0.04, gain: 0.0001 }]);
+      if (!(opts && opts.skipSpeechPrimer)) {
+        primeSpeechEngine();
+      }
+    }
+  }
+
+  // Auto-unlock on the very first user gesture anywhere on the document (iOS Safari best practice)
+  if (typeof document !== 'undefined') {
+    const firstGesture = () => {
+      unlock();
+      if (audioCtx && audioCtx.state === 'running' && speechPrimed) {
+        document.removeEventListener('touchend', firstGesture, true);
+        document.removeEventListener('pointerdown', firstGesture, true);
+        document.removeEventListener('click', firstGesture, true);
+      }
+    };
+    document.addEventListener('touchend', firstGesture, true);
+    document.addEventListener('pointerdown', firstGesture, true);
+    document.addEventListener('click', firstGesture, true);
   }
 
   function isSfxEnabled() {
     return MF.State ? MF.State.get().settings.sfxEnabled : true;
   }
 
-  function playNote(freq, startOffset, duration, type, peakGain) {
+  function scheduleWebAudioNotes(ctx, notes) {
+    const base = ctx.currentTime + 0.015;
+    notes.forEach((n) => {
+      const now = base + (n.offset || 0);
+      const dur = n.duration || 0.25;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = n.type || 'sine';
+      osc.frequency.setValueAtTime(n.freq || 440, now);
+
+      const peak = Math.min(0.45, n.gain || 0.26);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.04);
+    });
+  }
+
+  function playNotes(key, notes) {
     if (!isSfxEnabled()) return;
+    forcePlaybackAudioSession();
     const ctx = ensureAudioContext();
-    if (!ctx) return;
-    const now = ctx.currentTime + (startOffset || 0);
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type || 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(peakGain || 0.14, now + 0.018);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration || 0.25));
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + (duration || 0.25) + 0.03);
+    if (ctx && ctx.state === 'running') {
+      scheduleWebAudioNotes(ctx, notes);
+      return;
+    }
+    // If AudioContext is still suspended/interrupted (very common on iPhone!), play via HTML5 <audio> WAV immediately
+    playWavFallback(key, notes);
+    if (ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
+      try {
+        ctx.resume().then(() => {
+          // Next taps will use live Web Audio cleanly
+        }).catch(() => {});
+      } catch (_) {}
+    }
   }
 
   function playTap() {
-    playNote(440, 0, 0.09, 'triangle', 0.11);
-    playNote(660, 0.02, 0.08, 'sine', 0.07);
+    playNotes('tap', [
+      { freq: 440, offset: 0, duration: 0.1, type: 'triangle', gain: 0.24 },
+      { freq: 660, offset: 0.02, duration: 0.09, type: 'sine', gain: 0.18 }
+    ]);
   }
 
   function playCount(n) {
     const idx = Math.max(0, Math.min(PENTATONIC_HZ.length - 1, (n || 1) - 1));
     const hz = PENTATONIC_HZ[idx];
-    playNote(hz, 0, 0.26, 'sine', 0.15);
-    playNote(hz * 2, 0.01, 0.16, 'triangle', 0.05);
+    playNotes('cnt_' + idx, [
+      { freq: hz, offset: 0, duration: 0.28, type: 'sine', gain: 0.30 },
+      { freq: hz * 2, offset: 0.01, duration: 0.16, type: 'triangle', gain: 0.10 }
+    ]);
   }
 
   // Warm wooden double-boop (zero harsh buzzer!)
   function playGentleTry() {
-    playNote(310, 0, 0.14, 'triangle', 0.12);
-    playNote(260, 0.13, 0.18, 'triangle', 0.11);
+    playNotes('try', [
+      { freq: 310, offset: 0, duration: 0.16, type: 'triangle', gain: 0.28 },
+      { freq: 255, offset: 0.14, duration: 0.20, type: 'triangle', gain: 0.26 }
+    ]);
   }
 
   function playCorrect() {
-    playNote(523.25, 0, 0.18, 'sine', 0.14);
-    playNote(659.25, 0.09, 0.20, 'sine', 0.14);
-    playNote(783.99, 0.18, 0.28, 'sine', 0.16);
+    playNotes('correct', [
+      { freq: 523.25, offset: 0, duration: 0.20, type: 'sine', gain: 0.28 },
+      { freq: 659.25, offset: 0.09, duration: 0.22, type: 'sine', gain: 0.28 },
+      { freq: 783.99, offset: 0.18, duration: 0.30, type: 'sine', gain: 0.32 }
+    ]);
   }
 
   function playCelebrate() {
-    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
-    notes.forEach((hz, i) => {
-      playNote(hz, i * 0.085, 0.34, 'sine', 0.15);
-      playNote(hz * 1.5, i * 0.085 + 0.02, 0.16, 'triangle', 0.04);
+    const freqs = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    const notes = [];
+    freqs.forEach((hz, i) => {
+      notes.push({ freq: hz, offset: i * 0.085, duration: 0.34, type: 'sine', gain: 0.28 });
+      notes.push({ freq: hz * 1.5, offset: i * 0.085 + 0.02, duration: 0.18, type: 'triangle', gain: 0.08 });
     });
+    playNotes('celebrate', notes);
   }
 
   function playStickerUnlock() {
-    const notes = [659.25, 783.99, 987.77, 1318.51];
-    notes.forEach((hz, i) => playNote(hz, i * 0.1, 0.3, 'triangle', 0.13));
+    const freqs = [659.25, 783.99, 987.77, 1318.51];
+    playNotes('sticker', freqs.map((hz, i) => ({
+      freq: hz, offset: i * 0.1, duration: 0.32, type: 'triangle', gain: 0.26
+    })));
   }
 
   function playRestChime() {
-    const notes = [523.25, 440.0, 392.0];
-    notes.forEach((hz, i) => playNote(hz, i * 0.22, 0.45, 'sine', 0.11));
+    const freqs = [523.25, 440.0, 392.0];
+    playNotes('rest', freqs.map((hz, i) => ({
+      freq: hz, offset: i * 0.22, duration: 0.46, type: 'sine', gain: 0.24
+    })));
   }
 
   function getEnglishVoices(accent) {
@@ -145,20 +336,18 @@
       if (matched) return matched;
     }
     const preferredOrder = accent === 'en-US'
-      ? ['Samantha', 'Google US English', 'Aria', 'Ava', 'Natural', 'Allison']
-      : ['Serena', 'Martha', 'Google UK English Female', 'Sonia', 'Libby', 'Daniel', 'Natural'];
+      ? ['Samantha', 'Ava', 'Allison', 'Nicky', 'Aaron', 'Google US English', 'Aria', 'Natural']
+      : ['Serena', 'Daniel', 'Martha', 'Kate', 'Arthur', 'Oliver', 'Google UK English Female', 'Sonia', 'Libby', 'Natural'];
     for (const kw of preferredOrder) {
-      const hit = voices.find((v) => v.name.includes(kw));
+      const hit = voices.find((v) => v.name && v.name.includes(kw));
       if (hit) return hit;
     }
-    return voices[0];
+    const localHit = voices.find((v) => v.localService);
+    return localHit || voices[0];
   }
 
-  let activeUtterance = null;
-  let speakTimer = null;
-
   function stopSpeech() {
-    clearTimeout(speakTimer);
+    clearTimeout(speakRetryTimer);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
@@ -168,81 +357,131 @@
 
   function speak(text, opts) {
     if (!text) return;
+    lastSpeakError = '';
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       if (opts && opts.onFallback) opts.onFallback('unsupported');
       return;
     }
+    forcePlaybackAudioSession();
     const synth = window.speechSynthesis;
     const settings = MF.State ? MF.State.get().settings : { accent: 'en-GB', speechRate: 0.85, voiceName: '' };
     const accent = (opts && opts.accent) || settings.accent || 'en-GB';
     const rate = (opts && opts.rate) || settings.speechRate || 0.85;
-
-    function fireUtterance() {
-      try {
-        const utter = new SpeechSynthesisUtterance(String(text));
-        utter.lang = accent;
-        utter.rate = rate;
-        utter.pitch = 1.06;
-        const voice = pickBestVoice(accent, settings.voiceName);
-        if (voice) utter.voice = voice;
-        if (opts && opts.onStart) utter.onstart = opts.onStart;
-        if (opts && opts.onError) utter.onerror = opts.onError;
-        // Retain reference to prevent Chrome GC from cancelling speech mid-way
-        activeUtterance = utter;
-        utter.onend = () => {
-          if (activeUtterance === utter) activeUtterance = null;
-          if (opts && opts.onEnd) opts.onEnd();
-        };
-        if (typeof synth.resume === 'function') synth.resume();
-        synth.speak(utter);
-      } catch (_) {
-        if (opts && opts.onFallback) opts.onFallback('error');
-      }
-    }
+    const skipVoiceObj = Boolean(opts && opts.skipVoiceObj);
 
     try {
-      clearTimeout(speakTimer);
-      if (synth.speaking || synth.pending) {
-        synth.cancel();
-        // Small delay avoids Chrome/Safari dropping utterances spoken immediately after cancel()
-        speakTimer = setTimeout(fireUtterance, 65);
-      } else {
-        fireUtterance();
+      clearTimeout(speakRetryTimer);
+      if (synth.speaking || synth.pending) synth.cancel();
+      if (typeof synth.resume === 'function') synth.resume();
+
+      const utter = new SpeechSynthesisUtterance(String(text));
+      utter.lang = accent;
+      utter.rate = rate;
+      utter.pitch = 1.04;
+      utter.volume = 1;
+
+      if (!skipVoiceObj) {
+        const voice = pickBestVoice(accent, settings.voiceName);
+        if (voice) utter.voice = voice;
       }
-    } catch (_) {
+
+      let started = false;
+      utter.onstart = () => {
+        started = true;
+        clearTimeout(speakRetryTimer);
+        if (opts && opts.onStart) opts.onStart();
+      };
+      utter.onerror = (ev) => {
+        lastSpeakError = (ev && ev.error) || 'error';
+        if (!skipVoiceObj && !started) {
+          // Retry once using only utter.lang (some iOS voices fail silently or error)
+          speak(text, Object.assign({}, opts, { skipVoiceObj: true }));
+          return;
+        }
+        if (opts && opts.onError) opts.onError(ev);
+      };
+      // Retain reference to prevent Chrome/Safari GC from cancelling speech mid-way
+      activeUtterance = utter;
+      utter.onend = () => {
+        if (activeUtterance === utter) activeUtterance = null;
+        if (opts && opts.onEnd) opts.onEnd();
+      };
+
+      // IMPORTANT for iOS Safari: call speak() synchronously inside the user gesture!
+      synth.speak(utter);
+
+      if (!skipVoiceObj) {
+        speakRetryTimer = setTimeout(() => {
+          if (!started && activeUtterance === utter) {
+            speak(text, Object.assign({}, opts, { skipVoiceObj: true }));
+          }
+        }, 700);
+      }
+    } catch (err) {
+      lastSpeakError = String((err && err.message) || err);
       if (opts && opts.onFallback) opts.onFallback('error');
     }
   }
 
+  function getDiagnostics() {
+    const voices = refreshVoices();
+    const accent = MF.State ? MF.State.get().settings.accent : 'en-GB';
+    const picked = pickBestVoice(accent, MF.State ? MF.State.get().settings.voiceName : '');
+    const sessionType = (typeof navigator !== 'undefined' && navigator.audioSession && navigator.audioSession.type) || 'n/a';
+    const ctxState = audioCtx ? audioCtx.state : 'uninitialized';
+    return {
+      sfxEnabled: isSfxEnabled(),
+      audioCtxState: ctxState,
+      audioSessionType: sessionType,
+      totalVoices: voices.length,
+      enVoices: getEnglishVoices(accent).length,
+      pickedVoice: picked ? `${picked.name} (${picked.lang})` : 'system default',
+      lastSpeakError
+    };
+  }
+
   function testVoice(onStatus) {
-    unlock();
-    playCorrect();
+    forcePlaybackAudioSession();
+    const ctx = ensureAudioContext();
+    if (ctx) primeWebAudioSilentBuffer(ctx);
+    refreshVoices();
+    unlocked = true;
+    speechPrimed = true;
+    // Play chime directly via HTML5 <audio> WAV (NOT overwritten by __silent__)!
+    playWavFallback('test_chime', [
+      { freq: 523.25, offset: 0, duration: 0.22, type: 'sine', gain: 0.36 },
+      { freq: 659.25, offset: 0.11, duration: 0.24, type: 'sine', gain: 0.36 },
+      { freq: 783.99, offset: 0.22, duration: 0.34, type: 'sine', gain: 0.38 }
+    ]);
+
+    const d = getDiagnostics();
     const hasApi = typeof window !== 'undefined' && 'speechSynthesis' in window;
     if (!hasApi) {
-      if (onStatus) onStatus('⚠️ 目前預覽環境不支援系統語音（請下載單檔版用 Chrome / Safari 開啟）。');
+      if (onStatus) onStatus('⚠️ 此瀏覽器不支援語音 API（木琴測試音已播放）。');
       return;
     }
-    const voices = refreshVoices();
+
     let started = false;
     const guard = setTimeout(() => {
       if (!started && onStatus) {
+        const info = getDiagnostics();
         onStatus(
-          voices.length === 0
-            ? '⚠️ 預覽視窗未載入裝置語音包（屬內嵌 Preview 正常限制），下載單檔版以 Chrome / Safari 開啟即可正常發音！'
-            : '⚠️ 預覽視窗可能封鎖了語音輸出；若聽得到木琴聲但無人聲，請用 Chrome / Safari 直接開啟單檔版。'
+          `⚠️ 語音未啟動（音訊:${info.audioCtxState} / 通道:${info.audioSessionType} / 語音數:${info.enVoices}）。請調高媒體音量並確認未連接靜音藍牙裝置。`
         );
       }
-    }, 900);
+    }, 1100);
 
     speak('Hello! Welcome to the Magic Forest Animal Party! One, two, three!', {
       onStart: () => {
         started = true;
         clearTimeout(guard);
-        if (onStatus) onStatus('✅ 英語語音播放中！');
+        const info = getDiagnostics();
+        if (onStatus) onStatus(`✅ 播放中（${info.pickedVoice}）`);
       },
-      onError: () => {
+      onError: (ev) => {
         clearTimeout(guard);
-        if (onStatus) onStatus('⚠️ 語音被目前預覽框架封鎖，請下載單檔版用 Chrome / Safari 開啟。');
+        const code = (ev && ev.error) || d.lastSpeakError || 'blocked';
+        if (onStatus) onStatus(`⚠️ 語音錯誤 (${code})，請改用 iOS Safari 並調高媒體音量。`);
       }
     });
   }
@@ -269,6 +508,7 @@
     speakPhonics,
     stopSpeech,
     getEnglishVoices,
+    getDiagnostics,
     isUnlocked: () => unlocked
   };
 })(typeof window !== 'undefined' ? window : globalThis);

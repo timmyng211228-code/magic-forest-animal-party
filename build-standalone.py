@@ -33,7 +33,7 @@ def main() -> int:
     inline_style = "<style>\n" + "\n\n".join(css_chunks) + "\n</style>"
 
     html = re.sub(
-        r'\s*<link rel="stylesheet" href="styles\.css"\s*/>\s*<link rel="stylesheet" href="print\.css"\s*/>',
+        r'\s*<link rel="stylesheet" href="styles\.css(?:\?[^"]*)?"\s*/>\s*<link rel="stylesheet" href="print\.css(?:\?[^"]*)?"\s*/>',
         "\n  " + inline_style,
         html,
         count=1,
@@ -56,7 +56,7 @@ def main() -> int:
         return 1
 
     # Verify zero external CDN URLs or unresolved local links remain
-    if 'href="styles.css"' in html or 'src="js/' in html:
+    if 'href="styles.css' in html or 'src="js/' in html:
         print("ERROR: Unresolved local asset references remain", file=sys.stderr)
         return 1
     if re.search(r'https?://(?!www\.w3\.org/2000/svg)', html):

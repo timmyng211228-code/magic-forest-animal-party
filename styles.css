@@ -289,6 +289,25 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   z-index: 20;
 }
 
+.home-sound-btn {
+  position: fixed;
+  top: 14px;
+  left: 16px;
+  z-index: 20;
+  background: var(--honey-soft);
+  border-color: var(--honey);
+  box-shadow: 0 3px 0 #DFC079;
+}
+
+.voice-diag-line {
+  width: 100%;
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--bark-muted);
+  text-align: right;
+}
+
 .home-card {
   position: relative;
   z-index: 2;

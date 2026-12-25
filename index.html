@@ -10,8 +10,8 @@
   <title>Magic Forest Animal Party — 魔法森林動物派對</title>
   <meta name="description" content="Interactive English & Early Math-Logic game for ages 3–5 with British English speech, Montessori Phonics, sticker book, parent dashboard, and A4 printable worksheets." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%235C8E60'/%3E%3Ccircle cx='20' cy='21' r='8' fill='%23C68B59'/%3E%3Ccircle cx='44' cy='21' r='8' fill='%23C68B59'/%3E%3Ccircle cx='32' cy='36' r='18' fill='%23C68B59'/%3E%3Cellipse cx='32' cy='41' rx='9' ry='7' fill='%23F6DFC2'/%3E%3Ccircle cx='26' cy='33' r='2.5' fill='%23423125'/%3E%3Ccircle cx='38' cy='33' r='2.5' fill='%23423125'/%3E%3Ccircle cx='32' cy='39' r='3' fill='%23423125'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="print.css" />
+  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="print.css?v=2" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -54,6 +54,10 @@
         <div class="hill hill-back"></div>
         <div class="hill hill-front"></div>
       </div>
+
+      <button id="btn-home-sound-test" class="icon-btn home-sound-btn" type="button" aria-label="Test Sound" title="測試音效與語音">
+        <span aria-hidden="true">🔊</span>
+      </button>
 
       <button id="btn-home-parent-lock" class="icon-btn owl-lock-btn home-parent-btn" type="button" aria-label="Parent Area (Locked)" title="家長模式 (需解鎖)">
         <span aria-hidden="true">🦉</span>
@@ -278,14 +282,14 @@
   <div id="print-root" class="print-root" aria-hidden="true"></div>
 
   <!-- Scripts (ordered by dependency, zero external CDNs) -->
-  <script src="js/i18n-data.js"></script>
-  <script src="js/svgs.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/state.js"></script>
-  <script src="js/games.js"></script>
-  <script src="js/stickers.js"></script>
-  <script src="js/print-kit.js"></script>
-  <script src="js/parent-ui.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/i18n-data.js?v=2"></script>
+  <script src="js/svgs.js?v=2"></script>
+  <script src="js/audio.js?v=2"></script>
+  <script src="js/state.js?v=2"></script>
+  <script src="js/games.js?v=2"></script>
+  <script src="js/stickers.js?v=2"></script>
+  <script src="js/print-kit.js?v=2"></script>
+  <script src="js/parent-ui.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>

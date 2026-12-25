@@ -323,7 +323,7 @@
 
     // Big Play Button (unlocks audio & speech on iOS/Android/Desktop!)
     document.getElementById('btn-play-start').addEventListener('click', () => {
-      MF.Audio.unlock();
+      MF.Audio.unlock({ skipSpeechPrimer: true });
       MF.Audio.playCelebrate();
       renderHub();
       showScreen('hub');
@@ -372,6 +372,14 @@
         showScreen('home');
       }
     });
+
+    // Home one-tap Sound Test button (great for verifying iPhone volume/silent mode!)
+    const homeSoundBtn = document.getElementById('btn-home-sound-test');
+    if (homeSoundBtn) {
+      homeSoundBtn.addEventListener('click', () => {
+        MF.Audio.testVoice((msg) => showToast(msg));
+      });
+    }
 
     // Parent Lock buttons (home + top bar)
     const openParentLock = () => {

@@ -286,9 +286,10 @@
             <span class="setting-label">🎙️ 裝置語音與測試</span>
             <span class="setting-sub">使用裝置內建離線語音引擎（零背景音樂）</span>
           </div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
             <select id="sel-voice" style="min-height:40px;padding:4px 10px;border-radius:10px;border:2px solid #C9B18A;max-width:220px">${voiceOptions}</select>
             <button type="button" id="btn-test-voice" class="seg-btn">🔊 試聽</button>
+            <p id="voice-diag-line" class="voice-diag-line"></p>
           </div>
         </div>
 
@@ -386,8 +387,14 @@
         MF.State.updateSettings({ voiceName: selVoice.value });
       });
     }
+    const diagLine = body.querySelector('#voice-diag-line');
+    if (diagLine) {
+      const info = MF.Audio.getDiagnostics();
+      diagLine.textContent = `音訊:${info.audioCtxState} · 通道:${info.audioSessionType} · 英語語音:${info.enVoices}個`;
+    }
     body.querySelector('#btn-test-voice').addEventListener('click', () => {
       MF.Audio.testVoice((statusMsg) => {
+        if (diagLine) diagLine.textContent = statusMsg;
         if (MF.App) MF.App.showToast(statusMsg);
       });
     });
