@@ -607,15 +607,41 @@
       if (resolved) return;
       resolved = true;
       if (el) el.classList.add('correct-pop');
-      if (MF.Audio) {
-        MF.Audio.cancelBlendSequence();
-        MF.Audio.playCorrect();
-        MF.Audio.speak(q.celebrateEn || 'Awesome reading!');
-      }
       if (MF.State) {
         MF.State.recordAnswer(q.gameId, q.ageTier, wrongCount === 0, wrongCount >= 2 ? 1 : 0);
       }
-      callbacks.onQuestionSolved();
+
+      const praiseText = q.celebrateEn || 'Awesome reading!';
+      let praiseDoneCalled = false;
+      let praiseFinishedCb = null;
+
+      function markPraiseDone() {
+        if (praiseDoneCalled) return;
+        praiseDoneCalled = true;
+        if (praiseFinishedCb) praiseFinishedCb();
+      }
+
+      if (MF.Audio) {
+        MF.Audio.cancelBlendSequence();
+        MF.Audio.playCorrect();
+        MF.Audio.speak(praiseText, {
+          onEnd: markPraiseDone,
+          onError: markPraiseDone,
+          onFallback: markPraiseDone
+        });
+        // Safety fallback in case a mobile browser doesn't fire onend
+        setTimeout(markPraiseDone, 3400);
+      } else {
+        setTimeout(markPraiseDone, 800);
+      }
+
+      callbacks.onQuestionSolved({
+        praiseText,
+        onPraiseFinished(fn) {
+          if (praiseDoneCalled) fn();
+          else praiseFinishedCb = fn;
+        }
+      });
     }
 
     function letterTileHtml(grapheme, size) {
@@ -876,8 +902,9 @@
       });
       stageEl.appendChild(grid);
 
-      // Auto-run slow blend sequence once on mount!
-      setTimeout(playTrainBlend, 180);
+      // Give the child 700ms of visual settle time before the Blending Train begins speaking!
+      const trainStartTimer = setTimeout(playTrainBlend, 700);
+      if (callbacks.registerTimer) callbacks.registerTimer(trainStartTimer);
       return;
     }
 

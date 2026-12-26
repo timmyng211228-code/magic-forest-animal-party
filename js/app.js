@@ -184,7 +184,20 @@
     }
   }
 
+  let questionTimers = [];
+
+  function clearQuestionTimers() {
+    questionTimers.forEach((t) => clearTimeout(t));
+    questionTimers = [];
+  }
+
+  function addQuestionTimer(id) {
+    questionTimers.push(id);
+    return id;
+  }
+
   function loadCurrentQuestion() {
+    clearQuestionTimers();
     MF.Audio.stopSpeech();
     customReplayVoiceFn = null;
     const age = MF.State.get().settings.ageTier;
@@ -211,30 +224,73 @@
     (currentQuestion.phonemes || []).forEach((ph) => MF.State.recordPhonemeHeard(ph));
 
     const stage = document.getElementById('game-stage');
+    stage.classList.remove('stage-enter');
+    void stage.offsetWidth;
+    stage.classList.add('stage-enter');
+
     MF.Games.mountQuestion(stage, currentQuestion, {
       registerReplayVoice(fn) {
         customReplayVoiceFn = fn;
       },
-      onQuestionSolved() {
+      registerTimer(timerId) {
+        addQuestionTimer(timerId);
+      },
+      onQuestionSolved(info) {
         if (mascotEl) {
           mascotEl.classList.remove('happy');
           void mascotEl.offsetWidth;
           mascotEl.classList.add('happy');
         }
-        setTimeout(() => {
+
+        const isLast = activeRoundIdx + 1 >= totalQuestionsInRound;
+        let advanced = false;
+
+        function goNext() {
+          if (advanced) return;
+          advanced = true;
+          clearQuestionTimers();
           activeRoundIdx += 1;
           if (activeRoundIdx >= totalQuestionsInRound) {
             finishRound();
           } else {
             loadCurrentQuestion();
           }
-        }, 1250);
+        }
+
+        // Show warm visual transition banner + optional manual "Next ➡️" button
+        const banner = document.createElement('div');
+        banner.className = 'next-breather-bar';
+        banner.innerHTML = `
+          <span class="breather-text">🌟 ${MF.Data.escapeHtml((info && info.praiseText) || 'Great job!')}</span>
+          <button type="button" class="next-step-btn">${isLast ? 'Finish! 🎉' : 'Next ➡️'}</button>
+        `;
+        banner.querySelector('.next-step-btn').addEventListener('click', () => {
+          MF.Audio.playTap();
+          goNext();
+        });
+        stage.prepend(banner);
+
+        // Wait until the celebration praise finishes speaking, then give a calm 1350ms breather!
+        const breatherMs = isLast ? 950 : 1350;
+        if (info && typeof info.onPraiseFinished === 'function') {
+          info.onPraiseFinished(() => {
+            if (!advanced) {
+              addQuestionTimer(setTimeout(goNext, breatherMs));
+            }
+          });
+        } else {
+          addQuestionTimer(setTimeout(goNext, 2200));
+        }
       }
     });
 
-    // If not handled by Blending Train's slow blend sequence, auto-speak prompt now
+    // Give the child 700ms to visually see the new picture & letters before voice begins speaking
     if (!customReplayVoiceFn && currentQuestion.speakEn) {
-      MF.Audio.speak(currentQuestion.speakEn);
+      addQuestionTimer(setTimeout(() => {
+        if (currentScreen === 'game' && currentQuestion) {
+          MF.Audio.speak(currentQuestion.speakEn);
+        }
+      }, 700));
     }
   }
 
@@ -359,6 +415,7 @@
     });
 
     document.getElementById('btn-nav-back').addEventListener('click', () => {
+      clearQuestionTimers();
       MF.Audio.stopSpeech();
       MF.Audio.playTap();
       if (currentScreen === 'game') {
