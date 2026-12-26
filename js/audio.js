@@ -320,30 +320,85 @@
     })));
   }
 
+  const MALE_OR_NOVELTY_VOICES = [
+    'daniel', 'arthur', 'oliver', 'aaron', 'alex', 'fred', 'ralph', 'albert', 'bruce',
+    'eddy', 'reed', 'rocko', 'grandpa', 'gordon', 'malcolm', 'rishi', 'martin', 'junior',
+    'bahh', 'bells', 'boing', 'bubbles', 'cellos', 'good news', 'bad news', 'jester',
+    'organ', 'superstar', 'trinoids', 'whisper', 'wobble', 'zarvox', 'male'
+  ];
+
+  function isBlockedVoice(v) {
+    const name = String((v && v.name) || '').toLowerCase();
+    return MALE_OR_NOVELTY_VOICES.some((bad) => {
+      if (bad === 'male') return /\bmale\b/.test(name) && !/female/.test(name);
+      return name.includes(bad);
+    });
+  }
+
   function getEnglishVoices(accent) {
     const voices = cachedVoices.length ? cachedVoices : refreshVoices();
     const target = (accent || 'en-GB').toLowerCase();
-    const exact = voices.filter((v) => (v.lang || '').toLowerCase().replace('_', '-').startsWith(target));
-    if (exact.length) return exact;
-    return voices.filter((v) => (v.lang || '').toLowerCase().startsWith('en'));
+    const enAll = voices.filter((v) => (v.lang || '').toLowerCase().startsWith('en'));
+    const exact = enAll.filter((v) => (v.lang || '').toLowerCase().replace('_', '-').startsWith(target));
+    const list = exact.length ? exact : enAll;
+    // Sort female/non-blocked voices ahead of male/novelty voices in dropdown too
+    return list.slice().sort((a, b) => Number(isBlockedVoice(a)) - Number(isBlockedVoice(b)));
   }
 
   function pickBestVoice(accent, preferredName) {
-    const voices = getEnglishVoices(accent);
-    if (!voices.length) return null;
+    const allVoices = cachedVoices.length ? cachedVoices : refreshVoices();
+    const allEn = allVoices.filter((v) => (v.lang || '').toLowerCase().startsWith('en'));
+    if (!allEn.length) return null;
+
     if (preferredName) {
-      const matched = voices.find((v) => v.name === preferredName);
+      const matched = allEn.find((v) => v.name === preferredName);
       if (matched) return matched;
     }
-    const preferredOrder = accent === 'en-US'
-      ? ['Samantha', 'Ava', 'Allison', 'Nicky', 'Aaron', 'Google US English', 'Aria', 'Natural']
-      : ['Serena', 'Daniel', 'Martha', 'Kate', 'Arthur', 'Oliver', 'Google UK English Female', 'Sonia', 'Libby', 'Natural'];
-    for (const kw of preferredOrder) {
-      const hit = voices.find((v) => v.name && v.name.includes(kw));
-      if (hit) return hit;
+
+    const target = (accent || 'en-GB').toLowerCase();
+    const exactAccent = allEn.filter((v) => (v.lang || '').toLowerCase().replace('_', '-').startsWith(target));
+
+    const femaleGbOrder = [
+      'Martha', 'Serena', 'Kate', 'Stephanie', 'Google UK English Female',
+      'Sonia', 'Libby', 'Hazel', 'Shelley', 'Sandy', 'Flo', 'Catherine'
+    ];
+    const femaleUsOrder = [
+      'Samantha', 'Ava', 'Zoe', 'Allison', 'Nicky', 'Susan', 'Victoria',
+      'Google US English', 'Aria', 'Jenny', 'Shelley', 'Sandy', 'Flo'
+    ];
+    const femaleAnyEnOrder = [
+      'Martha', 'Serena', 'Kate', 'Stephanie', 'Samantha', 'Karen', 'Matilda',
+      'Moira', 'Tessa', 'Ava', 'Zoe', 'Allison', 'Nicky', 'Sonia', 'Libby',
+      'Aria', 'Google UK English Female', 'Google US English', 'Shelley', 'Sandy', 'Flo', 'Female'
+    ];
+
+    function findPreferred(pool, orderList) {
+      for (const kw of orderList) {
+        const kwLow = kw.toLowerCase();
+        // Prefer Enhanced/Premium crisp voice variants if installed on iOS
+        const enhanced = pool.find((v) => v.name && v.name.toLowerCase().includes(kwLow) && /enhanced|premium|natural/i.test(v.name) && !isBlockedVoice(v));
+        if (enhanced) return enhanced;
+        const hit = pool.find((v) => v.name && v.name.toLowerCase().includes(kwLow) && !isBlockedVoice(v));
+        if (hit) return hit;
+      }
+      return null;
     }
-    const localHit = voices.find((v) => v.localService);
-    return localHit || voices[0];
+
+    // 1. Try crisp female voices in the exact selected accent (e.g. Martha / Serena / Kate for en-GB)
+    const primaryOrder = accent === 'en-US' ? femaleUsOrder : femaleGbOrder;
+    const hitExactFemale = findPreferred(exactAccent, primaryOrder);
+    if (hitExactFemale) return hitExactFemale;
+
+    // 2. Try any non-male voice in the exact selected accent
+    const anyNonMaleExact = exactAccent.find((v) => !isBlockedVoice(v));
+    if (anyNonMaleExact) return anyNonMaleExact;
+
+    // 3. If device has ONLY deep male voices (e.g. Daniel) for en-GB, pick a crisp female English voice (e.g. Karen / Moira / Samantha)
+    const hitAnyFemale = findPreferred(allEn, femaleAnyEnOrder);
+    if (hitAnyFemale) return hitAnyFemale;
+
+    const anyNonMale = allEn.find((v) => !isBlockedVoice(v));
+    return anyNonMale || exactAccent[0] || allEn[0];
   }
 
   function stopSpeech() {
@@ -364,9 +419,9 @@
     }
     forcePlaybackAudioSession();
     const synth = window.speechSynthesis;
-    const settings = MF.State ? MF.State.get().settings : { accent: 'en-GB', speechRate: 0.85, voiceName: '' };
+    const settings = MF.State ? MF.State.get().settings : { accent: 'en-GB', speechRate: 0.9, voiceName: '' };
     const accent = (opts && opts.accent) || settings.accent || 'en-GB';
-    const rate = (opts && opts.rate) || settings.speechRate || 0.85;
+    const rate = (opts && opts.rate) || settings.speechRate || 0.9;
     const skipVoiceObj = Boolean(opts && opts.skipVoiceObj);
 
     try {
@@ -377,12 +432,16 @@
       const utter = new SpeechSynthesisUtterance(String(text));
       utter.lang = accent;
       utter.rate = rate;
-      utter.pitch = 1.04;
+      // Crisp, bright, child-friendly female tone (never deep/boomy)
+      utter.pitch = 1.16;
       utter.volume = 1;
 
       if (!skipVoiceObj) {
         const voice = pickBestVoice(accent, settings.voiceName);
-        if (voice) utter.voice = voice;
+        if (voice) {
+          utter.voice = voice;
+          utter.lang = voice.lang || accent;
+        }
       }
 
       let started = false;
@@ -394,20 +453,17 @@
       utter.onerror = (ev) => {
         lastSpeakError = (ev && ev.error) || 'error';
         if (!skipVoiceObj && !started) {
-          // Retry once using only utter.lang (some iOS voices fail silently or error)
           speak(text, Object.assign({}, opts, { skipVoiceObj: true }));
           return;
         }
         if (opts && opts.onError) opts.onError(ev);
       };
-      // Retain reference to prevent Chrome/Safari GC from cancelling speech mid-way
       activeUtterance = utter;
       utter.onend = () => {
         if (activeUtterance === utter) activeUtterance = null;
         if (opts && opts.onEnd) opts.onEnd();
       };
 
-      // IMPORTANT for iOS Safari: call speak() synchronously inside the user gesture!
       synth.speak(utter);
 
       if (!skipVoiceObj) {

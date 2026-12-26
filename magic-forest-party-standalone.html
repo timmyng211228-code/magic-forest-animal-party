@@ -5146,30 +5146,85 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     })));
   }
 
+  const MALE_OR_NOVELTY_VOICES = [
+    'daniel', 'arthur', 'oliver', 'aaron', 'alex', 'fred', 'ralph', 'albert', 'bruce',
+    'eddy', 'reed', 'rocko', 'grandpa', 'gordon', 'malcolm', 'rishi', 'martin', 'junior',
+    'bahh', 'bells', 'boing', 'bubbles', 'cellos', 'good news', 'bad news', 'jester',
+    'organ', 'superstar', 'trinoids', 'whisper', 'wobble', 'zarvox', 'male'
+  ];
+
+  function isBlockedVoice(v) {
+    const name = String((v && v.name) || '').toLowerCase();
+    return MALE_OR_NOVELTY_VOICES.some((bad) => {
+      if (bad === 'male') return /male/.test(name) && !/female/.test(name);
+      return name.includes(bad);
+    });
+  }
+
   function getEnglishVoices(accent) {
     const voices = cachedVoices.length ? cachedVoices : refreshVoices();
     const target = (accent || 'en-GB').toLowerCase();
-    const exact = voices.filter((v) => (v.lang || '').toLowerCase().replace('_', '-').startsWith(target));
-    if (exact.length) return exact;
-    return voices.filter((v) => (v.lang || '').toLowerCase().startsWith('en'));
+    const enAll = voices.filter((v) => (v.lang || '').toLowerCase().startsWith('en'));
+    const exact = enAll.filter((v) => (v.lang || '').toLowerCase().replace('_', '-').startsWith(target));
+    const list = exact.length ? exact : enAll;
+    // Sort female/non-blocked voices ahead of male/novelty voices in dropdown too
+    return list.slice().sort((a, b) => Number(isBlockedVoice(a)) - Number(isBlockedVoice(b)));
   }
 
   function pickBestVoice(accent, preferredName) {
-    const voices = getEnglishVoices(accent);
-    if (!voices.length) return null;
+    const allVoices = cachedVoices.length ? cachedVoices : refreshVoices();
+    const allEn = allVoices.filter((v) => (v.lang || '').toLowerCase().startsWith('en'));
+    if (!allEn.length) return null;
+
     if (preferredName) {
-      const matched = voices.find((v) => v.name === preferredName);
+      const matched = allEn.find((v) => v.name === preferredName);
       if (matched) return matched;
     }
-    const preferredOrder = accent === 'en-US'
-      ? ['Samantha', 'Ava', 'Allison', 'Nicky', 'Aaron', 'Google US English', 'Aria', 'Natural']
-      : ['Serena', 'Daniel', 'Martha', 'Kate', 'Arthur', 'Oliver', 'Google UK English Female', 'Sonia', 'Libby', 'Natural'];
-    for (const kw of preferredOrder) {
-      const hit = voices.find((v) => v.name && v.name.includes(kw));
-      if (hit) return hit;
+
+    const target = (accent || 'en-GB').toLowerCase();
+    const exactAccent = allEn.filter((v) => (v.lang || '').toLowerCase().replace('_', '-').startsWith(target));
+
+    const femaleGbOrder = [
+      'Martha', 'Serena', 'Kate', 'Stephanie', 'Google UK English Female',
+      'Sonia', 'Libby', 'Hazel', 'Shelley', 'Sandy', 'Flo', 'Catherine'
+    ];
+    const femaleUsOrder = [
+      'Samantha', 'Ava', 'Zoe', 'Allison', 'Nicky', 'Susan', 'Victoria',
+      'Google US English', 'Aria', 'Jenny', 'Shelley', 'Sandy', 'Flo'
+    ];
+    const femaleAnyEnOrder = [
+      'Martha', 'Serena', 'Kate', 'Stephanie', 'Samantha', 'Karen', 'Matilda',
+      'Moira', 'Tessa', 'Ava', 'Zoe', 'Allison', 'Nicky', 'Sonia', 'Libby',
+      'Aria', 'Google UK English Female', 'Google US English', 'Shelley', 'Sandy', 'Flo', 'Female'
+    ];
+
+    function findPreferred(pool, orderList) {
+      for (const kw of orderList) {
+        const kwLow = kw.toLowerCase();
+        // Prefer Enhanced/Premium crisp voice variants if installed on iOS
+        const enhanced = pool.find((v) => v.name && v.name.toLowerCase().includes(kwLow) && /enhanced|premium|natural/i.test(v.name) && !isBlockedVoice(v));
+        if (enhanced) return enhanced;
+        const hit = pool.find((v) => v.name && v.name.toLowerCase().includes(kwLow) && !isBlockedVoice(v));
+        if (hit) return hit;
+      }
+      return null;
     }
-    const localHit = voices.find((v) => v.localService);
-    return localHit || voices[0];
+
+    // 1. Try crisp female voices in the exact selected accent (e.g. Martha / Serena / Kate for en-GB)
+    const primaryOrder = accent === 'en-US' ? femaleUsOrder : femaleGbOrder;
+    const hitExactFemale = findPreferred(exactAccent, primaryOrder);
+    if (hitExactFemale) return hitExactFemale;
+
+    // 2. Try any non-male voice in the exact selected accent
+    const anyNonMaleExact = exactAccent.find((v) => !isBlockedVoice(v));
+    if (anyNonMaleExact) return anyNonMaleExact;
+
+    // 3. If device has ONLY deep male voices (e.g. Daniel) for en-GB, pick a crisp female English voice (e.g. Karen / Moira / Samantha)
+    const hitAnyFemale = findPreferred(allEn, femaleAnyEnOrder);
+    if (hitAnyFemale) return hitAnyFemale;
+
+    const anyNonMale = allEn.find((v) => !isBlockedVoice(v));
+    return anyNonMale || exactAccent[0] || allEn[0];
   }
 
   function stopSpeech() {
@@ -5190,9 +5245,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     }
     forcePlaybackAudioSession();
     const synth = window.speechSynthesis;
-    const settings = MF.State ? MF.State.get().settings : { accent: 'en-GB', speechRate: 0.85, voiceName: '' };
+    const settings = MF.State ? MF.State.get().settings : { accent: 'en-GB', speechRate: 0.9, voiceName: '' };
     const accent = (opts && opts.accent) || settings.accent || 'en-GB';
-    const rate = (opts && opts.rate) || settings.speechRate || 0.85;
+    const rate = (opts && opts.rate) || settings.speechRate || 0.9;
     const skipVoiceObj = Boolean(opts && opts.skipVoiceObj);
 
     try {
@@ -5203,12 +5258,16 @@ button:focus-visible, input:focus-visible, select:focus-visible {
       const utter = new SpeechSynthesisUtterance(String(text));
       utter.lang = accent;
       utter.rate = rate;
-      utter.pitch = 1.04;
+      // Crisp, bright, child-friendly female tone (never deep/boomy)
+      utter.pitch = 1.16;
       utter.volume = 1;
 
       if (!skipVoiceObj) {
         const voice = pickBestVoice(accent, settings.voiceName);
-        if (voice) utter.voice = voice;
+        if (voice) {
+          utter.voice = voice;
+          utter.lang = voice.lang || accent;
+        }
       }
 
       let started = false;
@@ -5220,20 +5279,17 @@ button:focus-visible, input:focus-visible, select:focus-visible {
       utter.onerror = (ev) => {
         lastSpeakError = (ev && ev.error) || 'error';
         if (!skipVoiceObj && !started) {
-          // Retry once using only utter.lang (some iOS voices fail silently or error)
           speak(text, Object.assign({}, opts, { skipVoiceObj: true }));
           return;
         }
         if (opts && opts.onError) opts.onError(ev);
       };
-      // Retain reference to prevent Chrome/Safari GC from cancelling speech mid-way
       activeUtterance = utter;
       utter.onend = () => {
         if (activeUtterance === utter) activeUtterance = null;
         if (opts && opts.onEnd) opts.onEnd();
       };
 
-      // IMPORTANT for iOS Safari: call speak() synchronously inside the user gesture!
       synth.speak(utter);
 
       if (!skipVoiceObj) {
@@ -5442,7 +5498,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         ageTier: 3,              // 3 | 4 | 5
         accent: 'en-GB',         // 'en-GB' | 'en-US'
         voiceName: '',
-        speechRate: 0.85,        // 0.80 | 0.92
+        speechRate: 0.9,         // 0.84 (慢速清晰) | 0.94 (清脆自然)
         sfxEnabled: true,
         labelMode: 'auto',       // 'auto' (Age 3 minimal prompt, 4-5 full text) | 'show' | 'hide'
         phonicsColors: true,     // Red vowels / Blue consonants sync across game, wall & print
@@ -5464,7 +5520,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     target.ageTier = [3, 4, 5].includes(Number(s.ageTier)) ? Number(s.ageTier) : 3;
     target.accent = s.accent === 'en-US' ? 'en-US' : 'en-GB';
     target.voiceName = typeof s.voiceName === 'string' ? s.voiceName : '';
-    target.speechRate = s.speechRate === 0.92 || s.speechRate === 0.8 ? s.speechRate : 0.85;
+    target.speechRate = [0.84, 0.9, 0.94, 0.92, 0.8].includes(Number(s.speechRate)) ? Number(s.speechRate) : 0.9;
     target.sfxEnabled = typeof s.sfxEnabled === 'boolean' ? s.sfxEnabled : true;
     target.labelMode = ['auto', 'show', 'hide'].includes(s.labelMode) ? s.labelMode : 'auto';
     target.phonicsColors = typeof s.phonicsColors === 'boolean' ? s.phonicsColors : true;
@@ -8050,7 +8106,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
       : `${Math.floor(remSec / 60)} 分 ${String(remSec % 60).padStart(2, '0')} 秒後柔性提醒`;
 
     const voiceOptions = [
-      `<option value="">自動推薦最佳${s.accent === 'en-GB' ? '英式' : '美式'}語音</option>`,
+      `<option value="">自動推薦清脆${s.accent === 'en-GB' ? '英式' : '美式'}女聲</option>`,
       ...voices.map((v) => `<option value="${MF.Data.escapeHtml(v.name)}"${s.voiceName === v.name ? ' selected' : ''}>${MF.Data.escapeHtml(v.name)} (${v.lang})</option>`)
     ].join('');
 
@@ -8059,7 +8115,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         <div class="setting-row">
           <div>
             <span class="setting-label">🗣️ 英語發音口音</span>
-            <span class="setting-sub">預設英式英語（en-GB），貼近香港幼稚園 Phonics 課程</span>
+            <span class="setting-sub">預設英式清脆女聲（en-GB），貼近香港幼稚園 Phonics 課程</span>
           </div>
           <div class="seg-control">
             <button type="button" class="seg-btn${s.accent === 'en-GB' ? ' active' : ''}" data-set-accent="en-GB">🇬🇧 英式 (en-GB)</button>
@@ -8069,8 +8125,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 
         <div class="setting-row">
           <div>
-            <span class="setting-label">🎙️ 裝置語音與測試</span>
-            <span class="setting-sub">專注純音素發音與拼讀（無循環背景音樂）</span>
+            <span class="setting-label">🎙️ 裝置清脆女聲與測試</span>
+            <span class="setting-sub">自動避開低沉男聲，優先選取清脆女聲（可手動切換）</span>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
             <select id="sel-voice" style="min-height:40px;padding:4px 10px;border-radius:10px;border:2px solid #C9B18A;max-width:220px">${voiceOptions}</select>
@@ -8082,11 +8138,11 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         <div class="setting-row">
           <div>
             <span class="setting-label">🐢 語音速度</span>
-            <span class="setting-sub">3 歲幼童建議慢速清楚模式</span>
+            <span class="setting-sub">清脆自然語速較不會令聲音變低沉</span>
           </div>
           <div class="seg-control">
-            <button type="button" class="seg-btn${s.speechRate <= 0.85 ? ' active' : ''}" data-set-rate="0.8">0.80x 慢速清楚</button>
-            <button type="button" class="seg-btn${s.speechRate > 0.85 ? ' active' : ''}" data-set-rate="0.92">0.92x 自然清晰</button>
+            <button type="button" class="seg-btn${s.speechRate <= 0.86 ? ' active' : ''}" data-set-rate="0.84">0.84x 慢速清晰</button>
+            <button type="button" class="seg-btn${s.speechRate > 0.86 ? ' active' : ''}" data-set-rate="0.94">0.94x 清脆自然</button>
           </div>
         </div>
 

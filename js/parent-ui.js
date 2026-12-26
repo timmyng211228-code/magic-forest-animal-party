@@ -287,7 +287,7 @@
       : `${Math.floor(remSec / 60)} 分 ${String(remSec % 60).padStart(2, '0')} 秒後柔性提醒`;
 
     const voiceOptions = [
-      `<option value="">自動推薦最佳${s.accent === 'en-GB' ? '英式' : '美式'}語音</option>`,
+      `<option value="">自動推薦清脆${s.accent === 'en-GB' ? '英式' : '美式'}女聲</option>`,
       ...voices.map((v) => `<option value="${MF.Data.escapeHtml(v.name)}"${s.voiceName === v.name ? ' selected' : ''}>${MF.Data.escapeHtml(v.name)} (${v.lang})</option>`)
     ].join('');
 
@@ -296,7 +296,7 @@
         <div class="setting-row">
           <div>
             <span class="setting-label">🗣️ 英語發音口音</span>
-            <span class="setting-sub">預設英式英語（en-GB），貼近香港幼稚園 Phonics 課程</span>
+            <span class="setting-sub">預設英式清脆女聲（en-GB），貼近香港幼稚園 Phonics 課程</span>
           </div>
           <div class="seg-control">
             <button type="button" class="seg-btn${s.accent === 'en-GB' ? ' active' : ''}" data-set-accent="en-GB">🇬🇧 英式 (en-GB)</button>
@@ -306,8 +306,8 @@
 
         <div class="setting-row">
           <div>
-            <span class="setting-label">🎙️ 裝置語音與測試</span>
-            <span class="setting-sub">專注純音素發音與拼讀（無循環背景音樂）</span>
+            <span class="setting-label">🎙️ 裝置清脆女聲與測試</span>
+            <span class="setting-sub">自動避開低沉男聲，優先選取清脆女聲（可手動切換）</span>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
             <select id="sel-voice" style="min-height:40px;padding:4px 10px;border-radius:10px;border:2px solid #C9B18A;max-width:220px">${voiceOptions}</select>
@@ -319,11 +319,11 @@
         <div class="setting-row">
           <div>
             <span class="setting-label">🐢 語音速度</span>
-            <span class="setting-sub">3 歲幼童建議慢速清楚模式</span>
+            <span class="setting-sub">清脆自然語速較不會令聲音變低沉</span>
           </div>
           <div class="seg-control">
-            <button type="button" class="seg-btn${s.speechRate <= 0.85 ? ' active' : ''}" data-set-rate="0.8">0.80x 慢速清楚</button>
-            <button type="button" class="seg-btn${s.speechRate > 0.85 ? ' active' : ''}" data-set-rate="0.92">0.92x 自然清晰</button>
+            <button type="button" class="seg-btn${s.speechRate <= 0.86 ? ' active' : ''}" data-set-rate="0.84">0.84x 慢速清晰</button>
+            <button type="button" class="seg-btn${s.speechRate > 0.86 ? ' active' : ''}" data-set-rate="0.94">0.94x 清脆自然</button>
           </div>
         </div>
 

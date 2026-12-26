@@ -30,7 +30,7 @@
         ageTier: 3,              // 3 | 4 | 5
         accent: 'en-GB',         // 'en-GB' | 'en-US'
         voiceName: '',
-        speechRate: 0.85,        // 0.80 | 0.92
+        speechRate: 0.9,         // 0.84 (慢速清晰) | 0.94 (清脆自然)
         sfxEnabled: true,
         labelMode: 'auto',       // 'auto' (Age 3 minimal prompt, 4-5 full text) | 'show' | 'hide'
         phonicsColors: true,     // Red vowels / Blue consonants sync across game, wall & print
@@ -52,7 +52,7 @@
     target.ageTier = [3, 4, 5].includes(Number(s.ageTier)) ? Number(s.ageTier) : 3;
     target.accent = s.accent === 'en-US' ? 'en-US' : 'en-GB';
     target.voiceName = typeof s.voiceName === 'string' ? s.voiceName : '';
-    target.speechRate = s.speechRate === 0.92 || s.speechRate === 0.8 ? s.speechRate : 0.85;
+    target.speechRate = [0.84, 0.9, 0.94, 0.92, 0.8].includes(Number(s.speechRate)) ? Number(s.speechRate) : 0.9;
     target.sfxEnabled = typeof s.sfxEnabled === 'boolean' ? s.sfxEnabled : true;
     target.labelMode = ['auto', 'show', 'hide'].includes(s.labelMode) ? s.labelMode : 'auto';
     target.phonicsColors = typeof s.phonicsColors === 'boolean' ? s.phonicsColors : true;
