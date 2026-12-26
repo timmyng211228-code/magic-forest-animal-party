@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#5C8E60" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Magic Forest" />
-  <title>Magic Forest Animal Party — 魔法森林動物派對</title>
-  <meta name="description" content="Interactive English & Early Math-Logic game for ages 3–5 with British English speech, Montessori Phonics, sticker book, parent dashboard, and A4 printable worksheets." />
+  <meta name="apple-mobile-web-app-title" content="Phonics Forest" />
+  <title>Magic Forest Phonics Party — 魔法森林自然拼讀派對</title>
+  <meta name="description" content="Pure Phonics interactive English game for ages 3–5 with British English letter sounds, SATPIN progression, Montessori single-story letter tiles, Blending Train, Sticker Book, and A4 a–z four-line tracing kit." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%235C8E60'/%3E%3Ccircle cx='20' cy='21' r='8' fill='%23C68B59'/%3E%3Ccircle cx='44' cy='21' r='8' fill='%23C68B59'/%3E%3Ccircle cx='32' cy='36' r='18' fill='%23C68B59'/%3E%3Cellipse cx='32' cy='41' rx='9' ry='7' fill='%23F6DFC2'/%3E%3Ccircle cx='26' cy='33' r='2.5' fill='%23423125'/%3E%3Ccircle cx='38' cy='33' r='2.5' fill='%23423125'/%3E%3Ccircle cx='32' cy='39' r='3' fill='%23423125'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=2" />
-  <link rel="stylesheet" href="print.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="print.css?v=3" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -30,7 +30,7 @@
       </div>
 
       <div class="top-bar-center">
-        <span id="top-title" class="top-title">Magic Forest</span>
+        <span id="top-title" class="top-title">Magic Forest Phonics</span>
       </div>
 
       <div class="top-bar-right">
@@ -46,7 +46,7 @@
     </header>
 
     <!-- SCREEN 1: HOME SPLASH -->
-    <main id="screen-home" class="screen screen-home active" aria-label="Welcome to Magic Forest Animal Party">
+    <main id="screen-home" class="screen screen-home active" aria-label="Welcome to Magic Forest Phonics Party">
       <div class="forest-bg-decor" aria-hidden="true">
         <div class="sun-orb"></div>
         <div class="cloud cloud-1"></div>
@@ -68,25 +68,25 @@
         <div class="home-hero-animals" id="home-hero-animals" aria-hidden="true"></div>
         <h1 class="home-title">
           <span class="title-line-1">Magic Forest</span>
-          <span class="title-line-2">Animal Party</span>
+          <span class="title-line-2">Phonics Party</span>
         </h1>
-        <p class="home-subtitle">English &amp; Logic Adventures for Ages 3–5</p>
+        <p class="home-subtitle">Pure English Phonics Adventures for Ages 3–5</p>
 
         <div class="home-age-selector" role="radiogroup" aria-label="Choose age level">
           <button class="home-age-card" data-age="3" type="button" role="radio" aria-checked="true">
             <span class="age-emoji" aria-hidden="true">🌱</span>
             <span class="age-name">Age 3</span>
-            <span class="age-tag">Sprout · 1–5</span>
+            <span class="age-tag">SATPIN · Sounds</span>
           </button>
           <button class="home-age-card" data-age="4" type="button" role="radio" aria-checked="false">
             <span class="age-emoji" aria-hidden="true">🌸</span>
             <span class="age-name">Age 4</span>
-            <span class="age-tag">Bloom · 1–10</span>
+            <span class="age-tag">a–z · CVC Blend</span>
           </button>
           <button class="home-age-card" data-age="5" type="button" role="radio" aria-checked="false">
             <span class="age-emoji" aria-hidden="true">🌳</span>
             <span class="age-name">Age 5</span>
-            <span class="age-tag">Oak · Logic+</span>
+            <span class="age-tag">Digraphs · Read</span>
           </button>
         </div>
 
@@ -256,13 +256,13 @@
         <div class="parent-dash-header">
           <div>
             <h2 id="parent-dash-title">🦉 家長儀表板與列印中心</h2>
-            <p class="parent-dash-sub">Magic Forest Animal Party · 繁體中文家長專區</p>
+            <p class="parent-dash-sub">Magic Forest Phonics Party · 純自然拼讀家長專區</p>
           </div>
           <button id="btn-parent-close" class="modal-close-x" type="button" aria-label="關閉家長專區">✕</button>
         </div>
 
         <nav class="parent-tabs" role="tablist" aria-label="家長儀表板分頁">
-          <button class="parent-tab active" data-ptab="overview" type="button" role="tab">📊 學習總覽</button>
+          <button class="parent-tab active" data-ptab="overview" type="button" role="tab">📊 Phonics 總覽</button>
           <button class="parent-tab" data-ptab="coplay" type="button" role="tab">🏡 親子延伸</button>
           <button class="parent-tab" data-ptab="settings" type="button" role="tab">⚙️ 設定與護眼</button>
           <button class="parent-tab" data-ptab="print" type="button" role="tab">🖨️ A4 列印套件</button>
@@ -282,14 +282,14 @@
   <div id="print-root" class="print-root" aria-hidden="true"></div>
 
   <!-- Scripts (ordered by dependency, zero external CDNs) -->
-  <script src="js/i18n-data.js?v=2"></script>
-  <script src="js/svgs.js?v=2"></script>
-  <script src="js/audio.js?v=2"></script>
-  <script src="js/state.js?v=2"></script>
-  <script src="js/games.js?v=2"></script>
-  <script src="js/stickers.js?v=2"></script>
-  <script src="js/print-kit.js?v=2"></script>
-  <script src="js/parent-ui.js?v=2"></script>
-  <script src="js/app.js?v=2"></script>
+  <script src="js/i18n-data.js?v=3"></script>
+  <script src="js/svgs.js?v=3"></script>
+  <script src="js/audio.js?v=3"></script>
+  <script src="js/state.js?v=3"></script>
+  <script src="js/games.js?v=3"></script>
+  <script src="js/stickers.js?v=3"></script>
+  <script src="js/print-kit.js?v=3"></script>
+  <script src="js/parent-ui.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 </html>

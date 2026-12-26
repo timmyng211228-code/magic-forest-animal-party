@@ -1,179 +1,201 @@
 /* ==========================================================================
-   A4 Printable Learning Kit Generator (4D)
-   - Synchronized Montessori Red-Vowel / Blue-Consonant Phonics on Flashcards
-   - Single-Story Preschool Handwritten SVG Four-Line Tracing (one–ten)
-   - Full Color vs. Ink-Saver B&W Modes
+   Pure Phonics A4 Printable Learning Kit Generator (4D)
+   - Full a–z Single-Story Preschool Handwritten Four-Line Tracing (SATPIN groups)
+   - CVC Blending Flashcards (Red-Vowel / Blue-Consonant + Sound Buttons ●/▬)
+   - CVC Word Four-Line Tracing Sheets
+   - Montessori Cut-Out Moveable Alphabet (Red Vowels + Blue Consonants + Digraphs)
+   - Age 3 / 4 / 5 Phonics Worksheets & Parent Phoneme Guide Card
+   - Full Color (Red-Blue 4-line) vs. Ink-Saver B&W (Gray-Black 4-line)
    ========================================================================== */
 (function (root) {
   const MF = (root.MF = root.MF || {});
 
   const KIT_OPTIONS = [
-    { id: 'tracing', title: '✍️ one–ten 四線描紅紙', sub: '單層手寫 SVG · 分 1–5 與 6–10 兩張 A4' },
-    { id: 'flashcards_num', title: '🔢 Numbers 1–10 字卡', sub: '紅母音藍子音＋十格盤圓點＋裁切虛線' },
-    { id: 'flashcards_concepts', title: '🔷 形狀顏色與對比字卡', sub: 'Phonics 同步雙色 · 圓方三角／大小多寡' },
-    { id: 'worksheets_age', title: '📝 分齡數理邏輯練習紙', sub: 'Age 3 / 4 / 5 獨立選擇 · 數數／規律／迷宮' },
-    { id: 'sorting_tokens', title: '✂️ 剪貼分類操作圖卡', sub: '16 張紅黃藍綠形狀大小卡 · 無螢幕桌遊' },
-    { id: 'coplay_phrases', title: '💬 家長英語共玩金句卡', sub: '日常陪玩提問中英對照表' }
+    { id: 'az_tracing', title: '✍️ a–z 單層手寫四線描紅', sub: 'SATPIN 分組 4 張 A4 · 單層 a/g 筆順起點' },
+    { id: 'cvc_flashcards', title: '🃏 CVC 拼讀字卡（含音素點）', sub: '12 張紅母音藍子音字卡＋Sound Buttons' },
+    { id: 'cvc_tracing', title: '✏️ CVC 單字四線描紅紙', sub: '10 個經典短母音單字描紅（2 張 A4）' },
+    { id: 'moveable_alpha', title: '✂️ 蒙特梭利剪貼可動字母表', sub: '紅母音＋藍子音＋sh/ch/th/ee/oo/ck 拼字卡' },
+    { id: 'phonics_ws', title: '📝 分齡 Phonics 練習紙', sub: 'Age 3 / 4 / 5 獨立選擇 · 首音／押韻／短母音' },
+    { id: 'parent_guide', title: '💬 家長 Phonics 音素與口訣卡', sub: '26 字母＋6 雙字母發音小貼士與陪讀金句' }
   ];
 
-  let selectedKit = 'tracing';
+  let selectedKit = 'az_tracing';
   let inkSaver = false;
   let worksheetAge = 4;
 
-  function phonicsHtml(word) {
-    const usePhonics = MF.State ? MF.State.get().settings.phonicsColors : true;
-    return MF.Data.renderPhonicsWord(word, { usePhonicsColors: usePhonics, emphasizeFirst: true });
+  function usePhonicsFlag() {
+    return MF.State ? MF.State.get().settings.phonicsColors : true;
   }
 
-  function renderTenFramePrint(count) {
-    let cells = '';
-    for (let i = 0; i < 10; i++) {
-      cells += `<div class="print-tf-cell">${i < count ? '<span class="print-tf-dot"></span>' : ''}</div>`;
-    }
-    return `<div class="print-tenframe">${cells}</div>`;
+  function phonicsHtml(word, showSoundButtons) {
+    return MF.Data.renderPhonicsWord(word, {
+      usePhonicsColors: usePhonicsFlag(),
+      showSoundButtons: Boolean(showSoundButtons),
+      detectTricky: true
+    });
   }
 
-  function renderTracingPages(isInkSaver) {
-    const fruitCycle = ['strawberry', 'apple', 'blueberry', 'acorn', 'cookie'];
+  // 1. Full a–z Single-Story Lowercase Four-Line Tracing (4 A4 sheets by SATPIN groups!)
+  function renderAzTracingPages(isInkSaver) {
+    const groups = [
+      { title: 'Group 1 — SATPIN (s, a, t, p, i, n)', list: ['s', 'a', 't', 'p', 'i', 'n'] },
+      { title: 'Group 2 — C K E H R M D', list: ['c', 'k', 'e', 'h', 'r', 'm', 'd'] },
+      { title: 'Group 3 — G O U L F B', list: ['g', 'o', 'u', 'l', 'f', 'b'] },
+      { title: 'Group 4 — J Z W V Y X Q', list: ['j', 'z', 'w', 'v', 'y', 'x', 'q'] }
+    ];
+    const usePh = usePhonicsFlag();
 
-    function makeSheet(nums, pageLabel) {
-      let rows = '';
-      nums.forEach((n, idx) => {
-        const word = MF.Data.NUMBER_WORDS[n];
-        const fruit = fruitCycle[idx % fruitCycle.length];
-        let fruitsHtml = '';
-        for (let i = 0; i < n; i++) {
-          fruitsHtml += MF.SVGs.item(fruit, { cls: 'print-icon-svg' });
-        }
-        rows += `
-          <div class="tracing-row">
+    return groups.map((grp) => {
+      const rows = grp.list.map((ch) => {
+        const snd = MF.Data.findSound(ch);
+        return `
+          <div class="tracing-row compact-az">
             <div class="tracing-left">
-              <div class="tracing-num-big">${n}</div>
-              <div class="tracing-fruits">${fruitsHtml}</div>
+              <div style="width:36px;height:36px">${MF.SVGs.item(snd ? snd.svgKey : 'sun', { cls: 'print-icon-svg' })}</div>
+              <div class="tracing-kw-label">${snd ? `${snd.ipa} ${snd.keyword}` : ch}</div>
             </div>
-            <div>${MF.SVGs.renderFourLineTracingStrip(word, isInkSaver)}</div>
+            <div>${MF.SVGs.renderFourLineTracingStrip(ch, isInkSaver, { usePhonicsColors: usePh })}</div>
           </div>
         `;
-      });
+      }).join('');
 
       return `
         <section class="a4-sheet${isInkSaver ? ' ink-saver' : ''}">
           <div class="a4-header">
-            <h1>Magic Forest — Number Words Tracing (${pageLabel})</h1>
-            <span class="a4-sub">四線三格單層手寫描紅 · ${isInkSaver ? '省墨黑白版' : '紅藍彩繪版'}</span>
+            <h1>Phonics Tracing — ${grp.title}</h1>
+            <span class="a4-sub">單層小寫手寫四線三格 · ${isInkSaver ? '省墨灰黑版' : '紅藍彩繪版'}</span>
           </div>
-          <div class="tracing-rows">${rows}</div>
+          <div class="tracing-rows compact-rows">${rows}</div>
         </section>
       `;
-    }
-
-    return makeSheet([1, 2, 3, 4, 5], 'one – five') + makeSheet([6, 7, 8, 9, 10], 'six – ten');
+    }).join('');
   }
 
-  function renderNumberFlashcards(isInkSaver) {
-    const fruits = ['strawberry', 'apple', 'blueberry', 'acorn', 'cookie'];
-    function makeSheet(nums, label) {
-      let cards = '';
-      nums.forEach((n, i) => {
-        const word = MF.Data.NUMBER_WORDS[n];
-        cards += `
-          <div class="print-flashcard">
-            <div class="print-fc-top">
-              <span class="print-fc-num">${n}</span>
-              <span class="print-fc-word">${phonicsHtml(word)}</span>
-            </div>
-            <div class="print-fc-visual">
-              ${renderTenFramePrint(n)}
-              <div style="width:44px;height:44px">${MF.SVGs.item(fruits[i % fruits.length], { cls: 'print-icon-svg' })}</div>
-            </div>
+  // 2. CVC Blending Flashcards with Sound Buttons (12 cards across 2 A4 sheets)
+  function renderCvcFlashcards(isInkSaver) {
+    const picks = ['cat', 'hat', 'dog', 'log', 'sun', 'bus', 'pig', 'cup', 'bed', 'hen', 'ship', 'fish']
+      .map((w) => MF.Data.CVC_WORDS.find((x) => x.word === w))
+      .filter(Boolean);
+
+    function makeSheet(slice, label) {
+      const cards = slice.map((w) => `
+        <div class="print-flashcard">
+          <div class="print-fc-top">
+            <span class="print-fc-word">${phonicsHtml(w.word, true)}</span>
+            <span style="font-size:10pt;color:#6B5A4D;font-weight:700">${w.zh}</span>
           </div>
-        `;
-      });
+          <div style="width:66px;height:66px;margin-top:4px">${MF.SVGs.item(w.svgKey, { cls: 'print-icon-svg' })}</div>
+        </div>
+      `).join('');
+
       return `
         <section class="a4-sheet${isInkSaver ? ' ink-saver' : ''}">
           <div class="a4-header">
-            <h1>Numbers Flashcards (${label})</h1>
-            <span class="a4-sub">沿虛線剪開 · Phonics 紅母音／藍子音同步</span>
+            <h1>Phonics CVC Blending Flashcards (${label})</h1>
+            <span class="a4-sub">沿虛線剪開 · 點底部音素點（●/▬）拼讀</span>
           </div>
           <div class="print-cards-grid">${cards}</div>
         </section>
       `;
     }
-    return makeSheet([1, 2, 3, 4, 5, 6], '1–6') + makeSheet([7, 8, 9, 10], '7–10');
+    return makeSheet(picks.slice(0, 6), 'Set 1') + makeSheet(picks.slice(6, 12), 'Set 2');
   }
 
-  function renderConceptFlashcards(isInkSaver) {
-    const concepts = [
-      { word: 'circle', zh: '圓形', svg: MF.SVGs.shape('circle', 'red', 1, 'print-icon-svg') },
-      { word: 'square', zh: '正方形', svg: MF.SVGs.shape('square', 'blue', 1, 'print-icon-svg') },
-      { word: 'triangle', zh: '三角形', svg: MF.SVGs.shape('triangle', 'green', 1, 'print-icon-svg') },
-      { word: 'star', zh: '星形', svg: MF.SVGs.shape('star', 'yellow', 1, 'print-icon-svg') },
-      { word: 'heart', zh: '心形', svg: MF.SVGs.shape('heart', 'red', 1, 'print-icon-svg') },
-      { word: 'big', zh: '大', svg: MF.SVGs.item('pumpkin', { cls: 'print-icon-svg' }) },
-      { word: 'small', zh: '小', svg: MF.SVGs.item('blueberry', { cls: 'print-icon-svg' }) },
-      { word: 'more', zh: '更多', svg: MF.SVGs.item('strawberry', { cls: 'print-icon-svg' }) }
-    ];
-    let cards = '';
-    concepts.forEach((c) => {
-      cards += `
-        <div class="print-flashcard">
-          <div class="print-fc-top">
-            <span class="print-fc-word">${phonicsHtml(c.word)}</span>
-            <span style="font-size:10pt;color:#6B5A4D;font-weight:700">${c.zh}</span>
+  // 3. CVC Word Four-Line Tracing Sheets (10 words across 2 spacious A4 pages)
+  function renderCvcTracingPages(isInkSaver) {
+    const words = ['cat', 'sun', 'pig', 'dog', 'bus', 'hat', 'bed', 'cup', 'hen', 'fox']
+      .map((w) => MF.Data.CVC_WORDS.find((x) => x.word === w))
+      .filter(Boolean);
+    const usePh = usePhonicsFlag();
+
+    function makeSheet(slice, label) {
+      const rows = slice.map((w) => `
+        <div class="tracing-row">
+          <div class="tracing-left">
+            <div style="width:44px;height:44px">${MF.SVGs.item(w.svgKey, { cls: 'print-icon-svg' })}</div>
+            <div class="tracing-kw-label">${w.word} (${w.zh})</div>
           </div>
-          <div style="width:66px;height:66px;margin-top:4px">${c.svg}</div>
+          <div>${MF.SVGs.renderFourLineTracingStrip(w.word, isInkSaver, { usePhonicsColors: usePh })}</div>
         </div>
-      `;
-    });
-    return `
-      <section class="a4-sheet${isInkSaver ? ' ink-saver' : ''}">
-        <div class="a4-header">
-          <h1>Shapes, Colours &amp; Opposites Cards</h1>
-          <span class="a4-sub">沿虛線剪開 · Phonics 同步字卡</span>
-        </div>
-        <div class="print-cards-grid">${cards}</div>
-      </section>
-    `;
-  }
+      `).join('');
 
-  function renderAgeWorksheet(age, isInkSaver) {
-    if (age === 3) {
-      const iconRow = (item, n) => {
-        let s = '<div style="display:flex;gap:5px">';
-        for (let i = 0; i < n; i++) s += `<span style="width:32px;height:32px">${MF.SVGs.item(item, { cls: 'print-icon-svg' })}</span>`;
-        return s + '</div>';
-      };
       return `
         <section class="a4-sheet${isInkSaver ? ' ink-saver' : ''}">
           <div class="a4-header">
-            <h1>Age 3 Sprout — Count, Pattern &amp; Odd-One-Out</h1>
-            <span class="a4-sub">3 歲萌芽練習紙</span>
+            <h1>CVC Word Tracing (${label})</h1>
+            <span class="a4-sub">短母音 CVC 單層手寫四線描紅 · ${isInkSaver ? '省墨版' : '紅藍彩繪版'}</span>
+          </div>
+          <div class="tracing-rows">${rows}</div>
+        </section>
+      `;
+    }
+    return makeSheet(words.slice(0, 5), 'Page 1: cat – bus') + makeSheet(words.slice(5, 10), 'Page 2: hat – fox');
+  }
+
+  // 4. Montessori Cut-Out Moveable Alphabet (Red Vowels + Blue Consonants + Digraphs)
+  function renderMoveableAlphabet(isInkSaver) {
+    const usePh = usePhonicsFlag() && !isInkSaver;
+    // Duplicate vowels so kids can build multiple words side-by-side!
+    const tileList = [
+      'a', 'e', 'i', 'o', 'u', 'a', 'e', 'i', 'o', 'u',
+      's', 't', 'p', 'n', 'c', 'k', 'h', 'r', 'm', 'd',
+      'g', 'l', 'f', 'b', 'j', 'z', 'w', 'v', 'y', 'x', 'q',
+      'sh', 'ch', 'th', 'ee', 'oo', 'ck'
+    ];
+
+    function makeSheet(slice, label) {
+      const tiles = slice.map((g) => {
+        const snd = MF.Data.findSound(g);
+        const isV = snd && snd.isVowel;
+        return `
+          <div class="token-tile moveable-tile${isV ? ' vowel-cut' : ''}">
+            ${MF.SVGs.renderLetterTileSvg(g, { usePhonicsColors: usePh, showSoundButton: true, size: 54 })}
+            <span>${snd ? snd.ipa : ''}</span>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <section class="a4-sheet${isInkSaver ? ' ink-saver' : ''}">
+          <div class="a4-header">
+            <h1>Montessori Moveable Alphabet (${label})</h1>
+            <span class="a4-sub">沿虛線剪開 · 紅母音／藍子音單層手寫字母拼字桌遊</span>
+          </div>
+          <div class="tokens-grid">${tiles}</div>
+        </section>
+      `;
+    }
+    return makeSheet(tileList.slice(0, 20), 'Vowels & Core Consonants') + makeSheet(tileList.slice(20), 'Consonants & Digraphs');
+  }
+
+  // 5. Age-Tiered Pure Phonics Worksheets (Age 3 / 4 / 5)
+  function renderPhonicsWorksheet(age, isInkSaver) {
+    if (age === 3) {
+      return `
+        <section class="a4-sheet${isInkSaver ? ' ink-saver' : ''}">
+          <div class="a4-header">
+            <h1>Age 3 Sprout — First Sounds &amp; Rhyming Friends</h1>
+            <span class="a4-sub">3 歲萌芽 Phonics 練習紙</span>
           </div>
           <div class="ws-section">
-            <h2>1. Count &amp; Circle the Number (數一數，圈出正確數字)</h2>
-            <div class="ws-row">${iconRow('strawberry', 3)}<div class="ws-circle-choices"><span>2</span><span>3</span><span>4</span></div></div>
-            <div class="ws-row">${iconRow('apple', 5)}<div class="ws-circle-choices"><span>3</span><span>4</span><span>5</span></div></div>
-            <div class="ws-row">${iconRow('acorn', 2)}<div class="ws-circle-choices"><span>1</span><span>2</span><span>3</span></div></div>
+            <h2>1. Circle the First Sound (圈出正確的字首字母)</h2>
+            <div class="ws-row"><div style="display:flex;align-items:center;gap:10px"><span style="width:42px;height:42px">${MF.SVGs.item('sun', { cls: 'print-icon-svg' })}</span><strong>sun</strong></div><div class="ws-circle-choices"><span>s</span><span>t</span><span>p</span></div></div>
+            <div class="ws-row"><div style="display:flex;align-items:center;gap:10px"><span style="width:42px;height:42px">${MF.SVGs.item('ant', { cls: 'print-icon-svg' })}</span><strong>ant</strong></div><div class="ws-circle-choices"><span>n</span><span>a</span><span>s</span></div></div>
+            <div class="ws-row"><div style="display:flex;align-items:center;gap:10px"><span style="width:42px;height:42px">${MF.SVGs.item('pig', { cls: 'print-icon-svg' })}</span><strong>pig</strong></div><div class="ws-circle-choices"><span>p</span><span>i</span><span>t</span></div></div>
           </div>
           <div class="ws-section">
-            <h2>2. What Comes Next? (ABAB 規律接龍，把最後一個畫出來)</h2>
+            <h2>2. Draw a Line to the Rhyming Friend (把押韻的好朋友連起來)</h2>
             <div class="ws-row">
-              <div style="display:flex;gap:10px;align-items:center">
-                <span style="width:36px;height:36px">${MF.SVGs.shape('circle', 'red', 1, 'print-icon-svg')}</span>
-                <span style="width:36px;height:36px">${MF.SVGs.shape('star', 'yellow', 1, 'print-icon-svg')}</span>
-                <span style="width:36px;height:36px">${MF.SVGs.shape('circle', 'red', 1, 'print-icon-svg')}</span>
-                <span style="width:36px;height:36px">${MF.SVGs.shape('star', 'yellow', 1, 'print-icon-svg')}</span>
-                <span style="width:40px;height:40px;border:2px dashed #555;border-radius:8px;display:inline-block"></span>
-              </div>
+              <div style="display:flex;align-items:center;gap:8px"><span style="width:42px;height:42px">${MF.SVGs.item('cat', { cls: 'print-icon-svg' })}</span><strong>cat</strong></div>
+              <div style="display:flex;align-items:center;gap:8px"><strong>log</strong><span style="width:42px;height:42px">${MF.SVGs.item('log', { cls: 'print-icon-svg' })}</span></div>
             </div>
-          </div>
-          <div class="ws-section">
-            <h2>3. Circle the Odd One Out (圈出不同類的一個)</h2>
-            <div class="ws-row" style="justify-content:space-around">
-              <span style="width:46px;height:46px">${MF.SVGs.item('apple', { cls: 'print-icon-svg' })}</span>
-              <span style="width:46px;height:46px">${MF.SVGs.item('strawberry', { cls: 'print-icon-svg' })}</span>
-              <span style="width:46px;height:46px">${MF.SVGs.shape('square', 'blue', 1, 'print-icon-svg')}</span>
-              <span style="width:46px;height:46px">${MF.SVGs.item('blueberry', { cls: 'print-icon-svg' })}</span>
+            <div class="ws-row">
+              <div style="display:flex;align-items:center;gap:8px"><span style="width:42px;height:42px">${MF.SVGs.item('dog', { cls: 'print-icon-svg' })}</span><strong>dog</strong></div>
+              <div style="display:flex;align-items:center;gap:8px"><strong>bun</strong><span style="width:42px;height:42px">${MF.SVGs.item('bun', { cls: 'print-icon-svg' })}</span></div>
+            </div>
+            <div class="ws-row">
+              <div style="display:flex;align-items:center;gap:8px"><span style="width:42px;height:42px">${MF.SVGs.item('sun', { cls: 'print-icon-svg' })}</span><strong>sun</strong></div>
+              <div style="display:flex;align-items:center;gap:8px"><strong>hat</strong><span style="width:42px;height:42px">${MF.SVGs.item('hat', { cls: 'print-icon-svg' })}</span></div>
             </div>
           </div>
         </section>
@@ -184,43 +206,22 @@
       return `
         <section class="a4-sheet${isInkSaver ? ' ink-saver' : ''}">
           <div class="a4-header">
-            <h1>Age 4 Bloom — Numbers 1–10, Patterns &amp; Maze</h1>
-            <span class="a4-sub">4 歲綻放練習紙</span>
+            <h1>Age 4 Bloom — CVC Blending &amp; Rhyming Odd-One-Out</h1>
+            <span class="a4-sub">4 歲綻放 Phonics 練習紙</span>
           </div>
           <div class="ws-section">
-            <h2>1. Stepping Stones: Fill the Missing Numbers (填上缺少的數字)</h2>
-            <div class="ws-row" style="justify-content:space-around;font-size:18pt;font-weight:900">
-              <span>3</span><span>4</span><span style="border-bottom:2px solid #333;min-width:14mm;text-align:center">&nbsp;</span><span>6</span><span>7</span>
-            </div>
-            <div class="ws-row" style="justify-content:space-around;font-size:18pt;font-weight:900">
-              <span>6</span><span style="border-bottom:2px solid #333;min-width:14mm;text-align:center">&nbsp;</span><span>8</span><span>9</span><span style="border-bottom:2px solid #333;min-width:14mm;text-align:center">&nbsp;</span>
-            </div>
+            <h2>1. Read &amp; Match the CVC Word to the Picture (拼讀單字並連線配圖)</h2>
+            <div class="ws-row"><span style="font-size:17pt;font-weight:900">${phonicsHtml('bus', true)}</span><span style="width:46px;height:46px">${MF.SVGs.item('dog', { cls: 'print-icon-svg' })}</span></div>
+            <div class="ws-row"><span style="font-size:17pt;font-weight:900">${phonicsHtml('dog', true)}</span><span style="width:46px;height:46px">${MF.SVGs.item('hat', { cls: 'print-icon-svg' })}</span></div>
+            <div class="ws-row"><span style="font-size:17pt;font-weight:900">${phonicsHtml('hat', true)}</span><span style="width:46px;height:46px">${MF.SVGs.item('bus', { cls: 'print-icon-svg' })}</span></div>
           </div>
           <div class="ws-section">
-            <h2>2. AAB Pattern Garland (畫出最後一個形狀)</h2>
-            <div class="ws-row">
-              <div style="display:flex;gap:8px;align-items:center">
-                <span style="width:34px;height:34px">${MF.SVGs.shape('triangle', 'green', 1, 'print-icon-svg')}</span>
-                <span style="width:34px;height:34px">${MF.SVGs.shape('triangle', 'green', 1, 'print-icon-svg')}</span>
-                <span style="width:34px;height:34px">${MF.SVGs.shape('heart', 'red', 1, 'print-icon-svg')}</span>
-                <span style="width:34px;height:34px">${MF.SVGs.shape('triangle', 'green', 1, 'print-icon-svg')}</span>
-                <span style="width:34px;height:34px">${MF.SVGs.shape('triangle', 'green', 1, 'print-icon-svg')}</span>
-                <span style="width:38px;height:38px;border:2px dashed #555;border-radius:8px;display:inline-block"></span>
-              </div>
-            </div>
-          </div>
-          <div class="ws-section">
-            <h2>3. Guide Fox to the Cake — Avoid Puddles! (畫路線幫小狐狸繞過水窪找蛋糕)</h2>
-            <div style="display:grid;grid-template-columns:repeat(3,22mm);gap:2mm;margin:6px auto;width:fit-content">
-              <div style="height:22mm;border:1.5px solid #444;display:flex;align-items:center;justify-content:center">${MF.SVGs.mascot('fox')}</div>
-              <div style="height:22mm;border:1.5px solid #444;display:flex;align-items:center;justify-content:center">${MF.SVGs.item('puddle', { cls: 'print-icon-svg' })}</div>
-              <div style="height:22mm;border:1.5px solid #444"></div>
-              <div style="height:22mm;border:1.5px solid #444"></div>
-              <div style="height:22mm;border:1.5px solid #444"></div>
-              <div style="height:22mm;border:1.5px solid #444"></div>
-              <div style="height:22mm;border:1.5px solid #444;display:flex;align-items:center;justify-content:center">${MF.SVGs.item('puddle', { cls: 'print-icon-svg' })}</div>
-              <div style="height:22mm;border:1.5px solid #444"></div>
-              <div style="height:22mm;border:1.5px solid #444;display:flex;align-items:center;justify-content:center">${MF.SVGs.item('cake', { cls: 'print-icon-svg' })}</div>
+            <h2>2. Cross Out the One That Does NOT Rhyme (劃掉不押韻的圖片)</h2>
+            <div class="ws-row" style="justify-content:space-around">
+              <span style="width:48px;height:48px">${MF.SVGs.item('cat', { cls: 'print-icon-svg' })}</span>
+              <span style="width:48px;height:48px">${MF.SVGs.item('hat', { cls: 'print-icon-svg' })}</span>
+              <span style="width:48px;height:48px">${MF.SVGs.item('pig', { cls: 'print-icon-svg' })}</span>
+              <span style="width:48px;height:48px">${MF.SVGs.item('bat', { cls: 'print-icon-svg' })}</span>
             </div>
           </div>
         </section>
@@ -231,79 +232,62 @@
     return `
       <section class="a4-sheet${isInkSaver ? ' ink-saver' : ''}">
         <div class="a4-header">
-          <h1>Age 5 Oak — Make 10 Bonds &amp; Double-Attribute Logic</h1>
-          <span class="a4-sub">5 歲大樹進階邏輯練習紙</span>
+          <h1>Age 5 Oak — Short Vowels (a e i o u) &amp; Digraphs</h1>
+          <span class="a4-sub">5 歲大樹進階 Phonics 練習紙</span>
         </div>
         <div class="ws-section">
-          <h2>1. Make 10! Draw the Missing Dots &amp; Write the Number (湊十練習)</h2>
-          <div class="ws-row">${renderTenFramePrint(6)}<span style="font-size:15pt;font-weight:900">6 + ___ = 10</span></div>
-          <div class="ws-row">${renderTenFramePrint(7)}<span style="font-size:15pt;font-weight:900">7 + ___ = 10</span></div>
-          <div class="ws-row">${renderTenFramePrint(4)}<span style="font-size:15pt;font-weight:900">4 + ___ = 10</span></div>
+          <h2>1. Write the Missing Short Vowel: a, e, i, o, u (填入中間短母音)</h2>
+          <div class="ws-row"><span style="width:44px;height:44px">${MF.SVGs.item('cat', { cls: 'print-icon-svg' })}</span><span style="font-size:18pt;font-weight:900">c ___ t</span></div>
+          <div class="ws-row"><span style="width:44px;height:44px">${MF.SVGs.item('bed', { cls: 'print-icon-svg' })}</span><span style="font-size:18pt;font-weight:900">b ___ d</span></div>
+          <div class="ws-row"><span style="width:44px;height:44px">${MF.SVGs.item('pig', { cls: 'print-icon-svg' })}</span><span style="font-size:18pt;font-weight:900">p ___ g</span></div>
+          <div class="ws-row"><span style="width:44px;height:44px">${MF.SVGs.item('dog', { cls: 'print-icon-svg' })}</span><span style="font-size:18pt;font-weight:900">d ___ g</span></div>
+          <div class="ws-row"><span style="width:44px;height:44px">${MF.SVGs.item('bus', { cls: 'print-icon-svg' })}</span><span style="font-size:18pt;font-weight:900">b ___ s</span></div>
         </div>
         <div class="ws-section">
-          <h2>2. Double-Attribute Sorting Mat (搭配剪貼圖卡玩「大小 × 形狀」雙重分類)</h2>
-          <div class="ws-matrix">
-            <div>Attributes</div>
-            <div>⭕ Circle (圓形)</div>
-            <div>⭐ Star (星形)</div>
-            <div>BIG (大)</div>
-            <div></div>
-            <div></div>
-            <div>SMALL (小)</div>
-            <div></div>
-            <div></div>
-          </div>
+          <h2>2. Circle the Digraph Sound (圈出雙字母音：sh / ch / ee / oo / ck)</h2>
+          <div class="ws-row"><span style="width:44px;height:44px">${MF.SVGs.item('ship', { cls: 'print-icon-svg' })}</span><div class="ws-circle-choices"><span>sh</span><span>ch</span><span>th</span></div></div>
+          <div class="ws-row"><span style="width:44px;height:44px">${MF.SVGs.item('bee', { cls: 'print-icon-svg' })}</span><div class="ws-circle-choices"><span>ee</span><span>oo</span><span>ck</span></div></div>
+          <div class="ws-row"><span style="width:44px;height:44px">${MF.SVGs.item('duck', { cls: 'print-icon-svg' })}</span><div class="ws-circle-choices"><span>sh</span><span>ck</span><span>th</span></div></div>
         </div>
       </section>
     `;
   }
 
-  function renderSortingTokens(isInkSaver) {
-    const colors = ['red', 'blue', 'yellow', 'green'];
-    const shapes = ['circle', 'square', 'triangle', 'star'];
-    let tiles = '';
-    for (let i = 0; i < 16; i++) {
-      const c = colors[i % 4];
-      const sh = shapes[Math.floor(i / 4) % 4];
-      const isBig = i % 2 === 0;
-      const sc = isBig ? 1.0 : 0.56;
-      tiles += `
-        <div class="token-tile">
-          <div style="width:52px;height:52px">${MF.SVGs.shape(sh, c, sc, 'print-icon-svg')}</div>
-          <span>${isBig ? 'Big' : 'Small'} ${c} ${sh}</span>
-        </div>
-      `;
-    }
-    return `
-      <section class="a4-sheet${isInkSaver ? ' ink-saver' : ''}">
-        <div class="a4-header">
-          <h1>Cut-Out Logic Sorting Tokens (16 Tiles)</h1>
-          <span class="a4-sub">沿虛線剪開 · 配合雙重屬性分類墊與規律接龍桌遊</span>
-        </div>
-        <div class="tokens-grid">${tiles}</div>
-      </section>
-    `;
-  }
-
-  function renderCoplayPhraseSheet(isInkSaver) {
-    const rows = MF.Data.PARENT_COPLAY_PHRASES.map((p) => `
+  // 6. Parent Phonics Sound Tips & Co-Play Phrase Sheet
+  function renderParentGuideSheet(isInkSaver) {
+    const phraseRows = MF.Data.PARENT_COPLAY_PHRASES.map((p) => `
       <tr>
         <td><strong>${MF.Data.escapeHtml(p.scene)}</strong></td>
         <td><strong>${MF.Data.escapeHtml(p.en)}</strong></td>
         <td>${MF.Data.escapeHtml(p.zh)}</td>
       </tr>
     `).join('');
+
+    const soundRows = MF.Data.PHONICS_SOUNDS.filter((s) => s.group === 1 || s.group === 5).map((s) => `
+      <tr>
+        <td><strong>${s.grapheme}</strong> (${s.ipa})</td>
+        <td><strong>${s.keyword}</strong></td>
+        <td>${MF.Data.escapeHtml(s.tipZh)}</td>
+      </tr>
+    `).join('');
+
     return `
       <section class="a4-sheet${isInkSaver ? ' ink-saver' : ''}">
         <div class="a4-header">
-          <h1>Parent Co-Play English Phrase Card</h1>
-          <span class="a4-sub">家長日常陪玩英語金句對照卡（可貼於雪櫃或書桌旁）</span>
+          <h1>Parent Phonics Sound Guide &amp; Co-Play Phrases</h1>
+          <span class="a4-sub">家長自然拼讀發音重點（SATPIN ＋ Digraphs）與陪讀金句</span>
         </div>
+        <table class="phrase-table" style="margin-bottom:8mm">
+          <thead>
+            <tr><th style="width:20%">核心音素</th><th style="width:18%">代表字</th><th style="width:62%">發音技巧小貼士（避免尾音拖長）</th></tr>
+          </thead>
+          <tbody>${soundRows}</tbody>
+        </table>
         <table class="phrase-table">
           <thead>
-            <tr><th style="width:24%">情境</th><th style="width:44%">推薦英語句子</th><th style="width:32%">繁體中文對照</th></tr>
+            <tr><th style="width:24%">情境</th><th style="width:44%">推薦英語陪讀句子</th><th style="width:32%">繁體中文對照</th></tr>
           </thead>
-          <tbody>${rows}</tbody>
+          <tbody>${phraseRows}</tbody>
         </table>
       </section>
     `;
@@ -311,13 +295,13 @@
 
   function buildKitHtml(kitId, isInkSaver, wsAge) {
     switch (kitId) {
-      case 'tracing': return renderTracingPages(isInkSaver);
-      case 'flashcards_num': return renderNumberFlashcards(isInkSaver);
-      case 'flashcards_concepts': return renderConceptFlashcards(isInkSaver);
-      case 'worksheets_age': return renderAgeWorksheet(wsAge || 4, isInkSaver);
-      case 'sorting_tokens': return renderSortingTokens(isInkSaver);
-      case 'coplay_phrases': return renderCoplayPhraseSheet(isInkSaver);
-      default: return renderTracingPages(isInkSaver);
+      case 'az_tracing': return renderAzTracingPages(isInkSaver);
+      case 'cvc_flashcards': return renderCvcFlashcards(isInkSaver);
+      case 'cvc_tracing': return renderCvcTracingPages(isInkSaver);
+      case 'moveable_alpha': return renderMoveableAlphabet(isInkSaver);
+      case 'phonics_ws': return renderPhonicsWorksheet(wsAge || 4, isInkSaver);
+      case 'parent_guide': return renderParentGuideSheet(isInkSaver);
+      default: return renderAzTracingPages(isInkSaver);
     }
   }
 
@@ -329,7 +313,7 @@
       </button>
     `).join('');
 
-    const agePickerHtml = selectedKit === 'worksheets_age'
+    const agePickerHtml = selectedKit === 'phonics_ws'
       ? `<div class="seg-control">
           ${[3, 4, 5].map((a) => `<button type="button" class="seg-btn${worksheetAge === a ? ' active' : ''}" data-ws-age="${a}">Age ${a}</button>`).join('')}
         </div>`

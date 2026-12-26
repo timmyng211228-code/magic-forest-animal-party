@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Parent Gate (2-Digit Addition + 2s Hold), 4-Tab Parent Dashboard (4C),
-   6-Axis SVG Skill Radar, Synchronized Phonics Vocab, Eye-Care Rest Screen
+   Parent Gate (2-Digit Addition + 2s Hold), 4-Tab Pure Phonics Dashboard (4C),
+   6-Axis Phonics SVG Radar, A–Z + Digraphs Interactive Phoneme Wall, Eye-Care
    ========================================================================== */
 (function (root) {
   const MF = (root.MF = root.MF || {});
@@ -96,7 +96,7 @@
     });
   }
 
-  // ---------- 2. 6-Axis Inline SVG Radar Chart ----------
+  // ---------- 2. 6-Axis Phonics SVG Radar Chart ----------
   function computeSkillScores(stats) {
     return MF.Data.GAMES_META.map((g) => {
       const st = stats[g.id] || { roundsCompleted: 0, correctFirstTry: 0, totalAttempts: 0 };
@@ -143,7 +143,7 @@
     }).join('');
 
     return `
-      <svg viewBox="0 0 280 258" style="width:100%;max-width:290px;margin:0 auto;display:block" role="img" aria-label="六大數理邏輯能力雷達圖">
+      <svg viewBox="0 0 280 258" style="width:100%;max-width:290px;margin:0 auto;display:block" role="img" aria-label="六大 Phonics 自然拼讀能力雷達圖">
         ${rings}
         ${axes}
         <polygon points="${dataPts}" fill="rgba(92,142,96,0.28)" stroke="#436E47" stroke-width="2.5" stroke-linejoin="round"/>
@@ -203,40 +203,63 @@
       </div>
     `).join('');
 
-    const vocabHtml = MF.Data.VOCAB_LIST.map((v) => {
-      const heard = st.wordsHeard[v.word.toLowerCase()] || 0;
+    // Complete A–Z + 6 Digraphs Interactive Phoneme Wall
+    const wallList = MF.Data.getSoundsByAzOrder();
+    const wallHtml = wallList.map((snd) => {
+      const heard = st.phonemesHeard[snd.grapheme] || 0;
       return `
-        <button type="button" class="vocab-card" data-speak-word="${v.word}">
-          <span class="vocab-card-word">${MF.Data.renderPhonicsWord(v.word, { usePhonicsColors: usePhonics })}</span>
-          <span class="vocab-card-meta">${v.zh} · 🔊 ${heard > 0 ? `已聽 ${heard} 次` : '點擊試聽'}</span>
+        <button type="button" class="phoneme-wall-card" data-speak-phoneme="${snd.grapheme}" title="${MF.Data.escapeHtml(snd.tipZh)}">
+          ${MF.SVGs.renderLetterTileSvg(snd.grapheme, { usePhonicsColors: usePhonics, showSoundButton: true, size: 42 })}
+          <span class="pw-ipa">${snd.ipa}</span>
+          <span class="pw-kw">🔊 ${snd.keyword}${heard > 0 ? ` · ${heard}` : ''}</span>
         </button>
       `;
     }).join('');
 
+    // Sight Words & Tricky Words reference
+    const sightHtml = MF.Data.SIGHT_WORDS.map((w) => `
+      <button type="button" class="vocab-card" data-speak-word="${w.word}">
+        <span class="vocab-card-word">${MF.Data.renderPhonicsWord(w.word, { usePhonicsColors: usePhonics, showSoundButtons: !w.tricky, detectTricky: true })}</span>
+        <span class="vocab-card-meta">${w.zh} · ${w.tricky ? '❤️ Tricky 一眼記住' : '可拼讀常見字'}</span>
+      </button>
+    `).join('');
+
     body.innerHTML = `
       <div class="parent-grid-2">
         <div class="parent-panel">
-          <h3>🎯 六大數理邏輯雷達圖</h3>
+          <h3>🎯 六大 Phonics 自然拼讀雷達圖</h3>
           ${renderRadarSvg(scores)}
           <p style="text-align:center;font-size:0.86rem;color:#746051;margin:6px 0 0">
-            已完成 <strong>${totalRounds}</strong> 個遊戲回合 · ⭐ <strong>${st.stickers.shinyStars}</strong> 閃亮星章 · 貼紙 <strong>${st.stickers.unlockedIds.length}</strong> 枚
+            已完成 <strong>${totalRounds}</strong> 個回合 · ⭐ <strong>${st.stickers.shinyStars}</strong> 閃亮星章 · 貼紙 <strong>${st.stickers.unlockedIds.length}</strong> 枚
           </p>
         </div>
         <div class="parent-panel">
-          <h3>📈 各領域正向成長進度</h3>
+          <h3>📈 各項拼讀能力正向進度</h3>
           ${barsHtml}
         </div>
       </div>
+
       <div class="parent-panel" style="margin-top:16px">
-        <h3>🔤 Phonics 英語詞彙庫（紅母音／藍子音同步 · 點擊即聽發音示範）</h3>
-        <div class="vocab-grid">${vocabHtml}</div>
+        <h3>🔤 A–Z ＋ 雙字母互動音素牆（單層手寫字形 · 點擊聽純音素＋關鍵詞）</h3>
+        <div class="phoneme-wall-grid">${wallHtml}</div>
+      </div>
+
+      <div class="parent-panel" style="margin-top:16px">
+        <h3>❤️ Sight Words 與 Tricky 常見字（點擊試聽）</h3>
+        <div class="vocab-grid">${sightHtml}</div>
       </div>
     `;
 
+    body.querySelectorAll('[data-speak-phoneme]').forEach((card) => {
+      card.addEventListener('click', () => {
+        MF.Audio.speakPhoneme(card.dataset.speakPhoneme, true);
+      });
+    });
+
     body.querySelectorAll('[data-speak-word]').forEach((card) => {
       card.addEventListener('click', () => {
-        MF.Audio.speakPhonics(card.dataset.speakWord);
-        renderOverviewTab(body);
+        MF.Audio.playTap();
+        MF.Audio.speak(card.dataset.speakWord);
       });
     });
   }
@@ -246,11 +269,11 @@
       <div class="coplay-card">
         <h4>${g.titleZh}（${g.titleEn}）— ${g.coplayHk.title}</h4>
         <p>${g.coplayHk.activity}</p>
-        <div class="coplay-quote">🗣️ 英語示範：${g.coplayHk.phrase}</div>
+        <div class="coplay-quote">🗣️ 英語陪讀示範：${g.coplayHk.phrase}</div>
       </div>
     `).join('');
     body.innerHTML = `
-      <p style="margin-top:0;font-size:0.92rem;color:#746051">結合香港日常生活情境的線下親子互動點子，無需螢幕也能延伸強化數理邏輯與英語聽說：</p>
+      <p style="margin-top:0;font-size:0.92rem;color:#746051">結合香港日常生活的無螢幕 Phonics 親子延伸遊戲（坐車、茶餐廳、沖涼、睡前繪本都玩到）：</p>
       ${cards}
     `;
   }
@@ -273,7 +296,7 @@
         <div class="setting-row">
           <div>
             <span class="setting-label">🗣️ 英語發音口音</span>
-            <span class="setting-sub">預設英式英語（en-GB），貼近香港幼稚園語境</span>
+            <span class="setting-sub">預設英式英語（en-GB），貼近香港幼稚園 Phonics 課程</span>
           </div>
           <div class="seg-control">
             <button type="button" class="seg-btn${s.accent === 'en-GB' ? ' active' : ''}" data-set-accent="en-GB">🇬🇧 英式 (en-GB)</button>
@@ -284,7 +307,7 @@
         <div class="setting-row">
           <div>
             <span class="setting-label">🎙️ 裝置語音與測試</span>
-            <span class="setting-sub">使用裝置內建離線語音引擎（零背景音樂）</span>
+            <span class="setting-sub">專注純音素發音與拼讀（無循環背景音樂）</span>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
             <select id="sel-voice" style="min-height:40px;padding:4px 10px;border-radius:10px;border:2px solid #C9B18A;max-width:220px">${voiceOptions}</select>
@@ -306,8 +329,8 @@
 
         <div class="setting-row">
           <div>
-            <span class="setting-label">🎵 柔和木琴互動音效</span>
-            <span class="setting-sub">僅含點數五聲音階與慶祝聲，不設循環背景音樂</span>
+            <span class="setting-label">🎵 柔和木琴與拍手音效</span>
+            <span class="setting-sub">點按音素上升五聲音階與拍手鼓聲，無背景音樂</span>
           </div>
           <div class="seg-control">
             <button type="button" class="seg-btn${s.sfxEnabled ? ' active' : ''}" data-set-sfx="1">開啟</button>
@@ -317,20 +340,20 @@
 
         <div class="setting-row">
           <div>
-            <span class="setting-label">🔤 英語單字顯示模式</span>
-            <span class="setting-sub">自動模式：Age 3 純聽音隱藏文字，Age 4–5 顯示單字</span>
+            <span class="setting-label">🔤 長指令句與單字文字顯示</span>
+            <span class="setting-sub">自動分齡：Age 3 隱藏長句專注字母與聽音，Age 4–5 顯示單字與句子</span>
           </div>
           <div class="seg-control">
             <button type="button" class="seg-btn${s.labelMode === 'auto' ? ' active' : ''}" data-set-lmode="auto">自動分齡</button>
             <button type="button" class="seg-btn${s.labelMode === 'show' ? ' active' : ''}" data-set-lmode="show">一律顯示</button>
-            <button type="button" class="seg-btn${s.labelMode === 'hide' ? ' active' : ''}" data-set-lmode="hide">一律純聽音</button>
+            <button type="button" class="seg-btn${s.labelMode === 'hide' ? ' active' : ''}" data-set-lmode="hide">精簡純聽音</button>
           </div>
         </div>
 
         <div class="setting-row">
           <div>
             <span class="setting-label">🔴🔵 蒙特梭利 Phonics 紅母音／藍子音</span>
-            <span class="setting-sub">同步套用於遊戲畫面、詞彙表及 A4 可列印字卡</span>
+            <span class="setting-sub">同步套用於單層手寫字母磚、音素牆及 A4 列印字卡</span>
           </div>
           <div class="seg-control">
             <button type="button" class="seg-btn${s.phonicsColors ? ' active' : ''}" data-set-ph="1">開啟雙色</button>
@@ -341,7 +364,7 @@
         <div class="setting-row">
           <div>
             <span class="setting-label">💡 遊戲底部繁體中文家長提示欄</span>
-            <span class="setting-sub">陪玩時在畫面最底顯示輕量引導提示</span>
+            <span class="setting-sub">陪玩時在畫面最底顯示 Phonics 引導重點</span>
           </div>
           <div class="seg-control">
             <button type="button" class="seg-btn${s.showParentHint ? ' active' : ''}" data-set-phint="1">顯示</button>
@@ -362,7 +385,7 @@
       </div>
 
       <div class="parent-panel" style="margin-top:16px">
-        <h3>💾 進度備份與管理（純本機儲存，不經雲端）</h3>
+        <h3>💾 進度備份與管理（純本機儲存，保障私隱）</h3>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
           <button type="button" id="btn-export-json" class="seg-btn">⬇️ 匯出 JSON 備份</button>
           <label class="seg-btn" style="display:inline-flex;align-items:center;cursor:pointer">
@@ -374,7 +397,6 @@
       </div>
     `;
 
-    // Wire settings listeners
     body.querySelectorAll('[data-set-accent]').forEach((b) => {
       b.addEventListener('click', () => {
         MF.State.updateSettings({ accent: b.dataset.setAccent, voiceName: '' });
@@ -448,10 +470,10 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'magic-forest-party-backup.json';
+      a.download = 'magic-forest-phonics-backup.json';
       a.click();
       URL.revokeObjectURL(url);
-      if (MF.App) MF.App.showToast('已下載備份檔案 magic-forest-party-backup.json');
+      if (MF.App) MF.App.showToast('已下載備份檔案 magic-forest-phonics-backup.json');
     });
 
     body.querySelector('#inp-import-json').addEventListener('change', (e) => {

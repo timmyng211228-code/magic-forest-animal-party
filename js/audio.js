@@ -486,17 +486,80 @@
     });
   }
 
-  function speakPhonics(word) {
-    if (!word) return;
-    if (MF.State) MF.State.recordWordHeard(word);
-    const cue = MF.Data ? MF.Data.getPhonicsSpeechCue(word) : word;
+  let blendTimers = [];
+
+  function cancelBlendSequence() {
+    blendTimers.forEach((t) => clearTimeout(t));
+    blendTimers = [];
+  }
+
+  function playClap() {
+    playNotes('clap', [
+      { freq: 340, offset: 0, duration: 0.09, type: 'triangle', gain: 0.34 },
+      { freq: 680, offset: 0.015, duration: 0.08, type: 'sine', gain: 0.22 }
+    ]);
+  }
+
+  function speakPhoneme(grapheme, withKeyword) {
+    if (!grapheme) return;
+    cancelBlendSequence();
+    if (MF.State) MF.State.recordPhonemeHeard(grapheme);
+    const cue = MF.Data ? MF.Data.getPhonemeCue(grapheme, withKeyword !== false) : String(grapheme);
     playTap();
     speak(cue);
+  }
+
+  /**
+   * Blending Train dual audio: plays each phoneme slowly with rising pentatonic tone
+   * & highlights each carriage via onStep(idx), then blends smoothly into fullWord.
+   */
+  function speakBlendSequence(phonemes, fullWord, onStep, onDone) {
+    cancelBlendSequence();
+    stopSpeech();
+    if (!Array.isArray(phonemes) || !phonemes.length) {
+      if (fullWord) speak(fullWord);
+      if (onDone) onDone();
+      return;
+    }
+
+    const stepMs = 560;
+    phonemes.forEach((ph, idx) => {
+      const t = setTimeout(() => {
+        if (onStep) onStep(idx);
+        playCount(idx + 1);
+        const entry = MF.Data ? MF.Data.findSound(ph) : null;
+        const soundText = entry ? entry.ttsSound : ph;
+        speak(soundText, { rate: 0.82 });
+      }, idx * stepMs);
+      blendTimers.push(t);
+    });
+
+    const finalTimer = setTimeout(() => {
+      if (onStep) onStep(-1);
+      playCorrect();
+      if (fullWord) speak(fullWord, { rate: 0.85 });
+      if (onDone) onDone();
+    }, phonemes.length * stepMs + 240);
+    blendTimers.push(finalTimer);
+  }
+
+  function speakPhonics(word) {
+    if (!word) return;
+    cancelBlendSequence();
+    if (MF.State) MF.State.recordPhonemeHeard(word);
+    const soundEntry = MF.Data ? MF.Data.findSound(word) : null;
+    if (soundEntry) {
+      speakPhoneme(word, true);
+      return;
+    }
+    playTap();
+    speak(String(word));
   }
 
   MF.Audio = {
     unlock,
     playTap,
+    playClap,
     playCount,
     playGentleTry,
     playCorrect,
@@ -504,9 +567,15 @@
     playStickerUnlock,
     playRestChime,
     speak,
+    speakPhoneme,
+    speakBlendSequence,
+    cancelBlendSequence,
     testVoice,
     speakPhonics,
-    stopSpeech,
+    stopSpeech: () => {
+      cancelBlendSequence();
+      stopSpeech();
+    },
     getEnglishVoices,
     getDiagnostics,
     isUnlocked: () => unlocked

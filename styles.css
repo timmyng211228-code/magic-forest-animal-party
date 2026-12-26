@@ -2144,7 +2144,528 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   }
 }
 
-/* ---------- Responsive Breakpoints ---------- */
+/* ==========================================================================
+   Pure Phonics Components & iPhone-First Portrait Ergonomics
+   ========================================================================== */
+
+.chip-ipa {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--bark-muted);
+  margin-left: 2px;
+}
+
+/* Sound Buttons under Phonics units (● single letter, ▬ digraph) */
+.ph-unit {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+  margin: 0 1px;
+}
+
+.sb-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-top: 3px;
+  opacity: 0.82;
+}
+
+.sb-bar {
+  width: 22px;
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  margin-top: 4px;
+  opacity: 0.85;
+}
+
+.ph-digraph {
+  letter-spacing: -0.02em;
+}
+
+/* Tricky Heart Words (Read Write Inc. style) */
+.tricky-word-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 14px;
+  background: #FFF0EE;
+  border: 2.5px solid #D9534F;
+  color: #A82824;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.tricky-heart {
+  font-size: 0.82em;
+}
+
+/* Phonics Hero Picture Card */
+.phonics-hero-pic {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 24px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #FFFDF8 0%, #FBF1DF 100%);
+  border: 3px solid var(--border-wood);
+  box-shadow: 0 6px 0 var(--border-wood);
+  min-width: 170px;
+  transition: transform 0.14s ease;
+}
+
+.phonics-hero-pic:active {
+  transform: translateY(3px);
+}
+
+.phonics-hero-pic.compact {
+  flex-direction: row;
+  padding: 10px 18px;
+  gap: 12px;
+}
+
+.hero-pic-svg {
+  width: 96px;
+  height: 96px;
+}
+
+.phonics-hero-pic.compact .hero-pic-svg {
+  width: 68px;
+  height: 68px;
+}
+
+.hero-pic-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ipa-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--honey-soft);
+  border: 2px solid var(--honey);
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: var(--bark);
+}
+
+.hero-word-tag {
+  font-size: 1.45rem;
+  font-weight: 900;
+}
+
+/* Single-Story Handwritten SVG Letter Tiles */
+.letter-choice-grid {
+  gap: 14px;
+}
+
+.letter-tile-card {
+  min-width: 102px;
+  min-height: 108px;
+  padding: 10px 14px;
+  background: #FFFDF8;
+  border: 3px solid var(--border-wood-strong);
+  border-radius: 24px;
+  box-shadow: 0 6px 0 var(--border-wood);
+}
+
+.letter-tile-card.vowel-tile {
+  background: #FFF5F3;
+  border-color: #E8A69E;
+}
+
+.hw-letter-svg {
+  display: block;
+}
+
+/* Big/Small Case Match & Word Slots */
+.case-match-row,
+.word-slots-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.big-letter-badge {
+  min-width: 94px;
+  min-height: 98px;
+  padding: 10px 14px;
+  border-radius: 24px;
+  background: var(--honey-soft);
+  border: 3px solid var(--honey);
+  box-shadow: 0 5px 0 #DFC079;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.8rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.big-letter-badge small {
+  font-size: 0.78rem;
+  color: var(--bark-muted);
+  margin-top: 4px;
+}
+
+.case-arrow {
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: var(--sage-dark);
+}
+
+.letter-drop-slot {
+  min-width: 82px;
+  min-height: 88px;
+  padding: 6px 10px;
+  border-radius: 22px;
+  border: 3.5px dashed var(--coral);
+  background: var(--coral-soft);
+  color: var(--coral-dark);
+  font-size: 2rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.letter-drop-slot.vowel-slot {
+  border-color: #C84336;
+  background: #FCE6E4;
+}
+
+.letter-drop-slot.drop-active {
+  transform: scale(1.08);
+  background: var(--honey-soft);
+  border-color: var(--honey-dark);
+}
+
+.letter-drop-slot.filled {
+  border-style: solid;
+  border-color: var(--sage);
+  background: var(--sage-soft);
+}
+
+.letter-fixed-box {
+  min-width: 78px;
+  min-height: 88px;
+  padding: 6px 10px;
+  border-radius: 22px;
+  border: 3px solid var(--border-wood);
+  background: var(--bg-parchment);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.family-rime-block {
+  min-height: 88px;
+  padding: 10px 22px;
+  border-radius: 22px;
+  border: 3px solid var(--sage);
+  background: var(--sage-soft);
+  font-size: 2.3rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Blending Train (iPhone Portrait-Friendly!) */
+.blending-train {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 12px;
+  width: 100%;
+  max-width: 620px;
+  background: linear-gradient(180deg, #EBF5F8 0%, #DFEEE6 100%);
+  border: 3px solid #B6D3C5;
+  border-radius: 26px;
+}
+
+.train-engine-btn {
+  min-width: 78px;
+  min-height: 82px;
+  padding: 8px 10px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #6EA773 0%, var(--sage) 100%);
+  color: #FFFDF8;
+  box-shadow: 0 5px 0 var(--sage-dark);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-weight: 900;
+  font-size: 0.85rem;
+}
+
+.train-engine-btn.static-engine {
+  min-width: 64px;
+  box-shadow: none;
+  cursor: default;
+}
+
+.engine-emoji {
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.train-car-btn {
+  min-width: 78px;
+  min-height: 84px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #FFFDF8;
+  border: 3px solid var(--sky);
+  box-shadow: 0 5px 0 var(--sky-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.train-car-btn.active-car {
+  transform: translateY(-6px) scale(1.09);
+  background: var(--honey-soft);
+  border-color: var(--honey-dark);
+  box-shadow: 0 7px 0 var(--honey-dark);
+}
+
+.train-slot {
+  min-width: 74px;
+  min-height: 82px;
+}
+
+/* Picture Choice Cards */
+.pic-choice-card {
+  min-width: 108px;
+  min-height: 112px;
+  padding: 12px;
+}
+
+.pic-card-svg {
+  width: 78px;
+  height: 78px;
+}
+
+.pic-card-label {
+  font-size: 1.15rem;
+  font-weight: 900;
+}
+
+.rhyme-odd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 150px));
+  gap: 14px;
+  justify-content: center;
+}
+
+/* Syllable Clap Drum */
+.clap-hero-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.clap-drum-btn {
+  min-width: 112px;
+  min-height: 102px;
+  padding: 10px 14px;
+  border-radius: 24px;
+  background: var(--coral-soft);
+  border: 3px solid var(--coral);
+  box-shadow: 0 5px 0 var(--coral-dark);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: var(--coral-dark);
+}
+
+.clap-choice-card {
+  min-width: 132px;
+  min-height: 100px;
+}
+
+.clap-hands {
+  font-size: 2rem;
+}
+
+/* Sound Bubbles (Age 4 Segmenting) */
+.sound-bubbles-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.sound-bubble-btn {
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 28%, #FFFFFF 0%, #E1F2F8 65%, #BEE0EC 100%);
+  border: 3px solid var(--sky);
+  box-shadow: 0 5px 0 var(--sky-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  font-weight: 900;
+}
+
+.sound-bubble-btn.missing-bub {
+  border-style: dashed;
+  border-color: var(--coral);
+  background: var(--coral-soft);
+  color: var(--coral-dark);
+}
+
+.sound-bubble-btn.filled {
+  border-style: solid;
+  border-color: var(--sage);
+  background: var(--sage-soft);
+}
+
+.sound-bubble-btn.popped {
+  animation: correctPop 0.35s ease;
+}
+
+/* Sight Word Lanterns & Decodable Mini-Sentences */
+.listen-pill-hero {
+  min-height: 62px;
+  padding: 12px 24px;
+  border-radius: var(--radius-pill);
+  background: var(--honey-soft);
+  border: 3px solid var(--honey);
+  box-shadow: 0 5px 0 #DFC079;
+  font-size: 1.15rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lantern-card {
+  min-width: 120px;
+  min-height: 102px;
+  padding: 14px 20px;
+  font-size: 1.75rem;
+  background: linear-gradient(180deg, #FFFDF8 0%, #FFF4D6 100%);
+  border-color: var(--honey);
+  box-shadow: 0 6px 0 #D9B35C;
+}
+
+.lantern-card.tricky-lantern {
+  background: linear-gradient(180deg, #FFFDF8 0%, #FFEAE6 100%);
+  border-color: #D9534F;
+  box-shadow: 0 6px 0 #BA433F;
+}
+
+.sentence-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 14px;
+  width: 100%;
+  max-width: 640px;
+  background: #FFF9EE;
+  border: 2.5px solid var(--border-wood);
+  border-radius: 22px;
+}
+
+.sentence-word-chip {
+  min-height: 52px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: var(--bg-card);
+  border: 2px solid var(--border-wood);
+  font-size: 1.32rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sentence-word-chip:active {
+  transform: scale(0.95);
+}
+
+.scene-choice-card {
+  min-width: 148px;
+  min-height: 128px;
+  padding: 10px;
+}
+
+.scene-choice-card svg {
+  width: 132px;
+  height: 112px;
+  display: block;
+}
+
+/* Parent Phoneme Wall */
+.phoneme-wall-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.phoneme-wall-card {
+  background: var(--bg-card);
+  border: 2px solid var(--border-wood);
+  border-radius: 16px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.phoneme-wall-card:active {
+  transform: scale(0.96);
+}
+
+.pw-ipa {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--bark-muted);
+}
+
+.pw-kw {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--bark);
+}
+
+/* ---------- Responsive Breakpoints (iPhone Portrait 375–430px Optimized!) ---------- */
 @media (max-width: 900px) {
   .hub-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2156,7 +2677,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 
 @media (max-width: 600px) {
   .screen {
-    padding: 12px 12px 24px;
+    padding: 10px 10px 22px;
   }
   .top-bar {
     padding: 8px 10px;
@@ -2174,42 +2695,88 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     font-size: 0.84rem;
   }
   .home-card {
-    padding: 20px 16px 24px;
+    padding: 20px 14px 24px;
   }
   .home-age-selector {
     gap: 8px;
   }
   .home-age-card {
     min-height: 86px;
-    padding: 10px 6px;
+    padding: 10px 5px;
   }
   .hub-grid {
     grid-template-columns: 1fr;
     gap: 12px;
   }
   .game-card {
-    min-height: 155px;
+    min-height: 148px;
+    padding: 14px 16px;
+  }
+  .game-stage {
+    padding: 14px 10px;
+    gap: 14px;
+    min-height: 330px;
   }
   .game-mascot-wrap {
-    width: 64px;
-    height: 64px;
+    width: 58px;
+    height: 58px;
   }
   .game-mascot-wrap svg {
-    width: 64px;
-    height: 64px;
+    width: 58px;
+    height: 58px;
   }
-  .ten-frame {
-    grid-template-columns: repeat(5, 48px);
-    grid-template-rows: repeat(2, 48px);
+  .choice-grid {
+    gap: 10px;
   }
-  .maze-cell {
-    width: 56px;
-    height: 56px;
+  .letter-tile-card {
+    min-width: 94px;
+    min-height: 98px;
+    padding: 8px 10px;
   }
-  .sort-baskets-row {
-    grid-template-columns: 1fr;
+  .pic-choice-card {
+    min-width: 98px;
+    min-height: 102px;
+    padding: 10px;
+  }
+  .pic-card-svg {
+    width: 68px;
+    height: 68px;
+  }
+  .blending-train {
+    padding: 10px 8px;
+    gap: 6px;
+  }
+  .train-engine-btn {
+    min-width: 64px;
+    min-height: 74px;
+    font-size: 0.78rem;
+  }
+  .train-car-btn,
+  .train-slot {
+    min-width: 68px;
+    min-height: 74px;
+    padding: 4px 6px;
+  }
+  .sound-bubble-btn {
+    width: 72px;
+    height: 72px;
+  }
+  .letter-drop-slot,
+  .letter-fixed-box {
+    min-width: 70px;
+    min-height: 78px;
+  }
+  .scene-choice-card {
+    min-width: 112px;
+    min-height: 104px;
+    padding: 6px;
+  }
+  .scene-choice-card svg {
+    width: 104px;
+    height: 88px;
   }
   .sticker-meadow {
-    height: 250px;
+    height: 240px;
   }
 }
+

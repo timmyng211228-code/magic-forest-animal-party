@@ -125,13 +125,43 @@
   margin-top: 6mm;
 }
 
+.tracing-rows.compact-rows {
+  gap: 3.2mm;
+  margin-top: 3mm;
+}
+
 .tracing-row {
   display: grid;
-  grid-template-columns: 32mm 1fr;
+  grid-template-columns: 34mm 1fr;
   align-items: center;
   gap: 5mm;
   padding: 3mm 2mm;
   border-bottom: 1px dotted #D5C8B5;
+}
+
+.tracing-row.compact-az {
+  padding: 1.6mm 2mm;
+}
+
+.tracing-row.compact-az .tracing-svg-strip {
+  height: 29mm;
+}
+
+.tracing-kw-label {
+  font-size: 8.5pt;
+  font-weight: 800;
+  color: #5A4A3E;
+  text-align: center;
+}
+
+.moveable-tile.vowel-cut {
+  background: #FFF4F2;
+  border-color: #D47A72;
+}
+
+.ink-saver .moveable-tile.vowel-cut {
+  background: #FFFFFF;
+  border-color: #444444;
 }
 
 .tracing-row:last-child {

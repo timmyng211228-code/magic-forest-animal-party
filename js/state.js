@@ -1,12 +1,13 @@
 /* ==========================================================================
-   State Management, localStorage Persistence, JSON Backup,
-   2-Digit Addition Parent Lock, and Soft-Finish Eye-Care Timer
+   State Management (v2 Pure Phonics), Automatic v1 Settings Migration,
+   localStorage Persistence, JSON Backup, 2-Digit Parent Lock & Soft Eye-Care
    ========================================================================== */
 (function (root) {
   const MF = (root.MF = root.MF || {});
 
-  const STORAGE_KEY = 'magic_forest_party_v1';
-  const GAME_IDS = ['berry', 'pattern', 'sort', 'balance', 'cookie', 'path'];
+  const STORAGE_KEY = 'magic_forest_phonics_v2';
+  const LEGACY_V1_KEY = 'magic_forest_party_v1';
+  const GAME_IDS = ['sounds', 'begin', 'blend', 'rhyme', 'vowel', 'sight'];
 
   function makeEmptyStats() {
     const out = {};
@@ -24,42 +25,46 @@
 
   function createDefaultState() {
     return {
-      version: 1,
+      version: 2,
       settings: {
         ageTier: 3,              // 3 | 4 | 5
         accent: 'en-GB',         // 'en-GB' | 'en-US'
         voiceName: '',
         speechRate: 0.85,        // 0.80 | 0.92
         sfxEnabled: true,
-        labelMode: 'auto',       // 'auto' (Age 3 hidden, 4-5 shown) | 'show' | 'hide'
-        phonicsColors: true,     // Red vowels / Blue consonants sync across game, vocab & print
+        labelMode: 'auto',       // 'auto' (Age 3 minimal prompt, 4-5 full text) | 'show' | 'hide'
+        phonicsColors: true,     // Red vowels / Blue consonants sync across game, wall & print
         showParentHint: false,   // Subtle Traditional Chinese co-play hint bar
         eyeCareMinutes: 15       // 0 | 10 | 15 | 20
       },
       stats: makeEmptyStats(),
       stickers: {
-        unlockedIds: [],         // Main (18) + Milestones (3) + Decor (12)
+        unlockedIds: [],         // 18 Main Phonics + 3 Milestones + 12 Decor
         placements: [],          // { uid, stickerId, xPct, yPct, scale, rot }
         shinyStars: 0            // Earned on replay rounds
       },
-      wordsHeard: {}
+      phonemesHeard: {}          // { s: 4, a: 6, sh: 2, ... }
     };
+  }
+
+  function sanitizeSettings(rawSettings, target) {
+    const s = rawSettings && typeof rawSettings === 'object' ? rawSettings : {};
+    target.ageTier = [3, 4, 5].includes(Number(s.ageTier)) ? Number(s.ageTier) : 3;
+    target.accent = s.accent === 'en-US' ? 'en-US' : 'en-GB';
+    target.voiceName = typeof s.voiceName === 'string' ? s.voiceName : '';
+    target.speechRate = s.speechRate === 0.92 || s.speechRate === 0.8 ? s.speechRate : 0.85;
+    target.sfxEnabled = typeof s.sfxEnabled === 'boolean' ? s.sfxEnabled : true;
+    target.labelMode = ['auto', 'show', 'hide'].includes(s.labelMode) ? s.labelMode : 'auto';
+    target.phonicsColors = typeof s.phonicsColors === 'boolean' ? s.phonicsColors : true;
+    target.showParentHint = Boolean(s.showParentHint);
+    target.eyeCareMinutes = [0, 10, 15, 20].includes(Number(s.eyeCareMinutes)) ? Number(s.eyeCareMinutes) : 15;
   }
 
   function sanitizeState(raw) {
     const def = createDefaultState();
     if (!raw || typeof raw !== 'object') return def;
 
-    const s = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
-    def.settings.ageTier = [3, 4, 5].includes(Number(s.ageTier)) ? Number(s.ageTier) : 3;
-    def.settings.accent = s.accent === 'en-US' ? 'en-US' : 'en-GB';
-    def.settings.voiceName = typeof s.voiceName === 'string' ? s.voiceName : '';
-    def.settings.speechRate = s.speechRate === 0.92 || s.speechRate === 0.8 ? s.speechRate : 0.85;
-    def.settings.sfxEnabled = typeof s.sfxEnabled === 'boolean' ? s.sfxEnabled : true;
-    def.settings.labelMode = ['auto', 'show', 'hide'].includes(s.labelMode) ? s.labelMode : 'auto';
-    def.settings.phonicsColors = typeof s.phonicsColors === 'boolean' ? s.phonicsColors : true;
-    def.settings.showParentHint = Boolean(s.showParentHint);
-    def.settings.eyeCareMinutes = [0, 10, 15, 20].includes(Number(s.eyeCareMinutes)) ? Number(s.eyeCareMinutes) : 15;
+    sanitizeSettings(raw.settings, def.settings);
 
     if (raw.stats && typeof raw.stats === 'object') {
       GAME_IDS.forEach((id) => {
@@ -98,10 +103,10 @@
       def.stickers.shinyStars = Math.max(0, Number(raw.stickers.shinyStars) || 0);
     }
 
-    if (raw.wordsHeard && typeof raw.wordsHeard === 'object') {
-      Object.keys(raw.wordsHeard).forEach((k) => {
-        const n = Number(raw.wordsHeard[k]);
-        if (Number.isFinite(n) && n > 0) def.wordsHeard[k] = n;
+    if (raw.phonemesHeard && typeof raw.phonemesHeard === 'object') {
+      Object.keys(raw.phonemesHeard).forEach((k) => {
+        const n = Number(raw.phonemesHeard[k]);
+        if (Number.isFinite(n) && n > 0) def.phonemesHeard[k] = n;
       });
     }
 
@@ -124,8 +129,21 @@
       return state;
     }
     try {
-      const raw = ls.getItem(STORAGE_KEY);
-      state = raw ? sanitizeState(JSON.parse(raw)) : createDefaultState();
+      const rawV2 = ls.getItem(STORAGE_KEY);
+      if (rawV2) {
+        state = sanitizeState(JSON.parse(rawV2));
+        return state;
+      }
+      // Seamless migration of user preferences from v1 if present
+      const rawV1 = ls.getItem(LEGACY_V1_KEY);
+      state = createDefaultState();
+      if (rawV1) {
+        const parsedV1 = JSON.parse(rawV1);
+        if (parsedV1 && parsedV1.settings) {
+          sanitizeSettings(parsedV1.settings, state.settings);
+        }
+        save();
+      }
     } catch (_) {
       state = createDefaultState();
     }
@@ -158,18 +176,18 @@
     const mode = state.settings.labelMode;
     if (mode === 'show') return true;
     if (mode === 'hide') return false;
-    return age >= 4; // 'auto': Age 3 audio-only by default, Age 4-5 show words
+    return age >= 4; // Age 3 hides long sentence prompts; letter tiles always show lowercase single-story glyphs
   }
 
   function isDragEnabled(ageOverride) {
     const age = ageOverride || state.settings.ageTier;
-    return age >= 4; // Age 3 pure tap-only; Age 4-5 drag-and-drop + tap fallback
+    return age >= 4;
   }
 
-  function recordWordHeard(word) {
-    const key = String(word || '').trim().toLowerCase();
+  function recordPhonemeHeard(grapheme) {
+    const key = String(grapheme || '').trim().toLowerCase();
     if (!key) return;
-    state.wordsHeard[key] = (state.wordsHeard[key] || 0) + 1;
+    state.phonemesHeard[key] = (state.phonemesHeard[key] || 0) + 1;
     save();
   }
 
@@ -199,7 +217,6 @@
       unlocked.push(mainId);
       rewardStickerId = mainId;
     } else {
-      // Replay round -> award random decorative sticker + increment Shiny Stars!
       isReplayDecor = true;
       state.stickers.shinyStars += 1;
       const decorList = MF.Data ? MF.Data.STICKER_CATALOG.decor : [];
@@ -212,7 +229,6 @@
       }
     }
 
-    // Check 3 Milestone stickers
     const mainUnlockedCount = (MF.Data ? MF.Data.STICKER_CATALOG.main : [])
       .filter((s) => unlocked.includes(s.id)).length;
     if (!unlocked.includes('ms_first')) {
@@ -286,7 +302,7 @@
 
   function importStateJson(jsonString) {
     const parsed = JSON.parse(jsonString);
-    if (!parsed || typeof parsed !== 'object' || parsed.version !== 1) {
+    if (!parsed || typeof parsed !== 'object' || (parsed.version !== 2 && parsed.version !== 1)) {
       throw new Error('Invalid backup format');
     }
     state = sanitizeState(parsed);
@@ -294,10 +310,6 @@
     return state;
   }
 
-  /**
-   * 2-Digit Addition Parent Lock: always produces a + b where a >= 12, b >= 7, sum >= 19
-   * so 5-year-olds practicing addition within 10 cannot accidentally unlock.
-   */
   function generateGateProblem() {
     const a = 12 + Math.floor(Math.random() * 18); // 12..29
     const b = 7 + Math.floor(Math.random() * 12);  // 7..18
@@ -344,8 +356,7 @@
 
   function getEyeCareRemainingSeconds(nowMs) {
     if (eyeCareDismissedToday || !eyeCareDeadlineMs) return null;
-    const diff = Math.max(0, Math.ceil((eyeCareDeadlineMs - (nowMs || Date.now())) / 1000));
-    return diff;
+    return Math.max(0, Math.ceil((eyeCareDeadlineMs - (nowMs || Date.now())) / 1000));
   }
 
   function consumeEyeCarePending() {
@@ -364,12 +375,13 @@
     eyeCarePending = true;
   }
 
-  // Initialize on load
   load();
   resetEyeCareClock(state.settings.eyeCareMinutes);
 
   MF.State = {
     STORAGE_KEY,
+    LEGACY_V1_KEY,
+    GAME_IDS,
     createDefaultState,
     sanitizeState,
     load,
@@ -378,7 +390,8 @@
     updateSettings,
     shouldShowEnglishLabels,
     isDragEnabled,
-    recordWordHeard,
+    recordPhonemeHeard,
+    recordWordHeard: recordPhonemeHeard,
     recordAnswer,
     completeRound,
     addStickerPlacement,
